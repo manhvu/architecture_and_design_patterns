@@ -33,5 +33,6 @@ Then set Pages source to **Deploy from a branch** → `main` → `/docs`.
 ## Notes
 
 - `book.toml` sets `src = "docs"` and `build-dir = "site"`.
-- Mermaid diagrams render via the `mdbook-mermaid` preprocessor.
+- Mermaid diagrams render via the `mdbook-mermaid` preprocessor; the required runtime (`mermaid.min.js`) and initializer (`mermaid-init.js`) are committed at the repo root and wired through `additional-js` in `book.toml`.
+- To regenerate the Mermaid assets (e.g. after upgrading `mdbook-mermaid`), run `mdbook-mermaid install` in the repo root and commit the resulting changes.
 - Internal links are relative and must stay within the repo.
