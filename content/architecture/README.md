@@ -12,7 +12,7 @@ Two tracks: how code is structured inside one project vs how services and infras
 - [Clean](application/clean.md) — concentric rings around Entities and Use Cases, strict dependency rule.
 - [Vertical Slice](application/vertical-slice.md) — organize by feature slice, not technical layers.
 - [MVC / MVVM / MVP](application/mvc-mvvm-mvp.md) — UI separations compared in one table.
-- Depth: [layered](application/depth/layered.md) · [hexagonal](application/depth/hexagonal.md) · [onion](application/depth/onion.md) · [clean](application/depth/clean.md) · [vertical-slice](application/depth/vertical-slice.md) · [mvc-mvvm-mvp](application/depth/mvc-mvvm-mvp.md)
+- Each application page below now includes its complex scenario, edge cases, and expanded failure-mode guidance.
 
 ## System & Distributed Architecture (Infrastructure & Scale)
 
@@ -23,7 +23,7 @@ Two tracks: how code is structured inside one project vs how services and infras
 - [Serverless](system/serverless.md) — ephemeral functions and managed backends, no servers to run.
 - [SOA](system/soa.md) — larger reusable enterprise services, often coordinated via an ESB.
 - [CQRS & Event Sourcing](system/cqrs-event-sourcing.md) — separate read/write models, every change stored as an event.
-- Depth: [monolithic](system/depth/monolithic.md) · [modular-monolith](system/depth/modular-monolith.md) · [microservices](system/depth/microservices.md) · [event-driven](system/depth/event-driven.md) · [serverless](system/depth/serverless.md) · [soa](system/depth/soa.md) · [cqrs-event-sourcing](system/depth/cqrs-event-sourcing.md)
+- Each system page below now includes its complex scenario, edge cases, and expanded failure-mode guidance.
 
 ## Suggested Study Order
 

@@ -13,7 +13,7 @@ Per-pattern study pages grouped by category, plus a unified [selection guide](gu
 - Creational (5): [Factory Method](patterns/creational/factory-method.md) · [Abstract Factory](patterns/creational/abstract-factory.md) · [Builder](patterns/creational/builder.md) · [Prototype](patterns/creational/prototype.md) · [Singleton](patterns/creational/singleton.md) — overview: [Creational](patterns/creational/README.md)
 - Structural (7): [Adapter](patterns/structural/adapter.md) · [Bridge](patterns/structural/bridge.md) · [Composite](patterns/structural/composite.md) · [Decorator](patterns/structural/decorator.md) · [Facade](patterns/structural/facade.md) · [Flyweight](patterns/structural/flyweight.md) · [Proxy](patterns/structural/proxy.md) — overview: [Structural](patterns/structural/README.md)
 - Behavioral (11): [Chain of Responsibility](patterns/behavioral/chain-of-responsibility.md) · [Command](patterns/behavioral/command.md) · [Interpreter](patterns/behavioral/interpreter.md) · [Iterator](patterns/behavioral/iterator.md) · [Mediator](patterns/behavioral/mediator.md) · [Memento](patterns/behavioral/memento.md) · [Observer](patterns/behavioral/observer.md) · [State](patterns/behavioral/state.md) · [Strategy](patterns/behavioral/strategy.md) · [Template Method](patterns/behavioral/template-method.md) · [Visitor](patterns/behavioral/visitor.md) — overview: [Behavioral](patterns/behavioral/README.md)
-- Depth layer (per-pattern advanced notes): `patterns/*/depth/` — e.g. [factory-method depth](patterns/creational/depth/factory-method.md)
+- Each pattern page now includes its complex scenario, edge cases, and expanded anti-pattern guidance (merged from the former depth pages).
 
 ## 2. Architecture (Application / System)
 
@@ -21,7 +21,7 @@ Two tracks: how code is structured inside one project vs how services communicat
 
 - Application (6): [Layered](architecture/application/layered.md) · [Hexagonal](architecture/application/hexagonal.md) · [Onion](architecture/application/onion.md) · [Clean](architecture/application/clean.md) · [Vertical Slice](architecture/application/vertical-slice.md) · [MVC / MVVM / MVP](architecture/application/mvc-mvvm-mvp.md)
 - System (7): [Monolithic](architecture/system/monolithic.md) · [Modular Monolith](architecture/system/modular-monolith.md) · [Microservices](architecture/system/microservices.md) · [Event-Driven](architecture/system/event-driven.md) · [Serverless](architecture/system/serverless.md) · [SOA](architecture/system/soa.md) · [CQRS & Event Sourcing](architecture/system/cqrs-event-sourcing.md)
-- Depth layer: `architecture/*/depth/` — complex scenarios, edge cases, anti-patterns
+- Each architecture page now includes its complex scenario, edge cases, and expanded failure-mode guidance (merged from the former depth pages).
 
 ## 3. Principles
 

@@ -26,10 +26,10 @@ Do not copy from these or any other source.
 
 ## Shared explanation shape
 
-- Patterns: follow `content/patterns/TEMPLATE.md` — Intent → Motivation → Structure → Consequences → When to Use/Not → Examples → Anti-pattern → Related (same-pillar + cross-pillar) → Exercise → Self-check.
-- Architecture: follow `content/architecture/TEMPLATE.md` — Intent → When It Helps → Structure → Rules → Snippet → Trade-offs → When to Use/Not → Anti-pattern → Related (neighbors + cross-pillar).
+- Patterns: follow `content/patterns/TEMPLATE.md` — Intent → Motivation → Structure → Consequences → Basic Recap → Complex Scenario → When to Use/Not → Examples → Anti-pattern → Related (same-pillar + cross-pillar) → Exercise → Self-check.
+- Architecture: follow `content/architecture/TEMPLATE.md` — Intent → When It Helps → Structure → Rules → Snippet → Basic Recap → Complex Scenario → Trade-offs → When to Use/Not → Anti-pattern → Related (neighbors + cross-pillar).
 - Principles: follow `content/principles/TEMPLATE.md` — Definition → Rationale → Example → Anti-pattern → Related (neighbors + cross-pillar where applied).
-- Depth pages (`*/depth/*`): follow `content/patterns/DEPTH-TEMPLATE.md` — `— Depth` title, back-link to the main page, Basic Recap + Complex Scenario + edge cases.
+- Depth content is merged into standard pages: follow the `## Basic Recap`, `## Complex Scenario`, and expanded `## Anti-Pattern / Failure Mode` sections in the standard templates.
 
 ## Canonical-place rule (no full duplication)
 

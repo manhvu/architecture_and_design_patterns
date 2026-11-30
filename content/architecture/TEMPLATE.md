@@ -33,6 +33,15 @@ Numbered dependency or topology rules (what may call what, what is forbidden).
 # sketch of the key boundary
 ```
 
+## Basic Recap
+
+3-5 sentences restating the pattern's intent and core roles in your own words.
+
+## Complex Scenario
+
+A work-like situation with a topology diagram, at least one failure or scaling
+walkthrough, and edge cases.
+
 ## Trade-offs
 
 - Benefit: ...
@@ -47,13 +56,12 @@ Avoid when:
 - ...
 
 (If this duplicates When It Helps, keep When It Helps as signals and use this
-section for the explicit avoid-when cases plus scaling limits. Link to the
-depth page for edge cases.)
+section for the explicit avoid-when cases plus scaling limits.)
 
 ## Anti-pattern / Failure Mode
 
-One misuse symptom plus one review signal. Full edge-case treatment lives in
-`depth/<pattern>.md` — link to it here.
+One misuse symptom plus one review signal, followed by the expanded failure-mode
+and trade-off guidance formerly kept in the depth page.
 
 ## Related Patterns
 

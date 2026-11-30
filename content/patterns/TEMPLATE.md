@@ -33,6 +33,15 @@ List roles under the diagram:
 - Benefit: ...
 - Cost / trade-off: ...
 
+## Basic Recap
+
+3-5 sentences restating the pattern's intent and core roles in your own words.
+
+## Complex Scenario
+
+A work-like situation with at least two edge cases and a non-runnable pseudocode
+sketch.
+
 ## When to Use / When Not to Use
 
 Use when:
@@ -54,8 +63,8 @@ Expected outcome: one line describing what running any of them prints or proves.
 
 ## Anti-pattern / Failure Mode
 
-One misuse symptom plus one review signal. Full edge-case treatment lives in
-`depth/<pattern>.md` — link to it here when the misuse overlaps depth content.
+One misuse symptom plus one review signal, followed by the expanded failure-mode
+guidance and edge cases formerly kept in the depth page.
 
 ## Related
 

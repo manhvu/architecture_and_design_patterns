@@ -5,7 +5,6 @@
 # 1. Design Patterns
 
 - [Pattern Template](patterns/TEMPLATE.md)
-- [Depth Template](patterns/DEPTH-TEMPLATE.md)
 
 ## Creational
 
@@ -15,14 +14,6 @@
 - [Factory Method](patterns/creational/factory-method.md)
 - [Prototype](patterns/creational/prototype.md)
 - [Singleton](patterns/creational/singleton.md)
-
-### Creational Depth
-
-- [Abstract Factory](patterns/creational/depth/abstract-factory.md)
-- [Builder](patterns/creational/depth/builder.md)
-- [Factory Method](patterns/creational/depth/factory-method.md)
-- [Prototype](patterns/creational/depth/prototype.md)
-- [Singleton](patterns/creational/depth/singleton.md)
 
 ## Structural
 
@@ -34,16 +25,6 @@
 - [Facade](patterns/structural/facade.md)
 - [Flyweight](patterns/structural/flyweight.md)
 - [Proxy](patterns/structural/proxy.md)
-
-### Structural Depth
-
-- [Adapter](patterns/structural/depth/adapter.md)
-- [Bridge](patterns/structural/depth/bridge.md)
-- [Composite](patterns/structural/depth/composite.md)
-- [Decorator](patterns/structural/depth/decorator.md)
-- [Facade](patterns/structural/depth/facade.md)
-- [Flyweight](patterns/structural/depth/flyweight.md)
-- [Proxy](patterns/structural/depth/proxy.md)
 
 ## Behavioral
 
@@ -60,20 +41,6 @@
 - [Template Method](patterns/behavioral/template-method.md)
 - [Visitor](patterns/behavioral/visitor.md)
 
-### Behavioral Depth
-
-- [Chain Of Responsibility](patterns/behavioral/depth/chain-of-responsibility.md)
-- [Command](patterns/behavioral/depth/command.md)
-- [Interpreter](patterns/behavioral/depth/interpreter.md)
-- [Iterator](patterns/behavioral/depth/iterator.md)
-- [Mediator](patterns/behavioral/depth/mediator.md)
-- [Memento](patterns/behavioral/depth/memento.md)
-- [Observer](patterns/behavioral/depth/observer.md)
-- [State](patterns/behavioral/depth/state.md)
-- [Strategy](patterns/behavioral/depth/strategy.md)
-- [Template Method](patterns/behavioral/depth/template-method.md)
-- [Visitor](patterns/behavioral/depth/visitor.md)
-
 # 2. Architecture
 
 - [Overview](architecture/README.md)
@@ -88,15 +55,6 @@
 - [Onion](architecture/application/onion.md)
 - [Vertical Slice](architecture/application/vertical-slice.md)
 
-### Application Depth
-
-- [Clean](architecture/application/depth/clean.md)
-- [Hexagonal](architecture/application/depth/hexagonal.md)
-- [Layered](architecture/application/depth/layered.md)
-- [Mvc Mvvm Mvp](architecture/application/depth/mvc-mvvm-mvp.md)
-- [Onion](architecture/application/depth/onion.md)
-- [Vertical Slice](architecture/application/depth/vertical-slice.md)
-
 ## System
 
 - [Cqrs Event Sourcing](architecture/system/cqrs-event-sourcing.md)
@@ -106,16 +64,6 @@
 - [Monolithic](architecture/system/monolithic.md)
 - [Serverless](architecture/system/serverless.md)
 - [Soa](architecture/system/soa.md)
-
-### System Depth
-
-- [Cqrs Event Sourcing](architecture/system/depth/cqrs-event-sourcing.md)
-- [Event Driven](architecture/system/depth/event-driven.md)
-- [Microservices](architecture/system/depth/microservices.md)
-- [Modular Monolith](architecture/system/depth/modular-monolith.md)
-- [Monolithic](architecture/system/depth/monolithic.md)
-- [Serverless](architecture/system/depth/serverless.md)
-- [Soa](architecture/system/depth/soa.md)
 
 # 3. Principles
 

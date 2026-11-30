@@ -33,8 +33,10 @@ Verify: `find docs -type l | sort`
 - Architecture patterns are canonical in `content/architecture/*`. Principles
   entries that overlap (Hexagonal #23, Clean #24, Onion #25, Event Sourcing #51,
   CQRS #52) are summaries that link to the canonical architecture page.
-- Depth pages (`*/depth/*`) are supplements, not replacements: title `— Depth`,
-  `Basic Recap` + `Complex Scenario` + edge cases, with a back-link to the main page.
+- Depth content is merged into the standard pages: each pattern and
+  architecture page now contains its basic recap, complex scenario, edge cases,
+  and expanded failure-mode guidance. The former `*/depth/*` files and
+  `DEPTH-TEMPLATE.md` are removed; their content lives in the standard page.
 - Selection guidance is canonical in `guides/selection.md` (three sections:
   patterns, architecture, principles). Category READMEs link to it; they do not
   maintain competing decision tables.

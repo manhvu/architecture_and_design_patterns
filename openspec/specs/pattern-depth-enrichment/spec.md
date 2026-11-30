@@ -7,14 +7,14 @@ Extends each GoF pattern page with basic, complex, and anti-pattern layers so le
 ## Requirements
 
 ### Requirement: Three-layer depth per GoF pattern
-Every GoF pattern SHALL have a companion depth page with basic recap, a complex scenario with edge cases, and an anti-pattern / failure-mode section.
+Every GoF pattern SHALL include, within its standard page, a basic recap, a complex scenario with edge cases, and an anti-pattern / failure-mode section.
 
 #### Scenario: Depth coverage check
-- **WHEN** a maintainer lists depth files under `patterns/*/depth/`
-- **THEN** each of the 23 patterns has one depth page
+- **WHEN** a maintainer lists standard pattern files under `patterns/*/`
+- **THEN** each of the 23 patterns contains basic recap, complex scenario, and anti-pattern / failure-mode sections, and no companion depth page is required
 
 #### Scenario: Layered structure
-- **WHEN** a learner opens any pattern depth page
+- **WHEN** a learner opens any standard pattern page
 - **THEN** the page shows basic recap, complex scenario, and anti-pattern sections in that order
 
 ### Requirement: Complex scenarios expose real edge cases
@@ -25,7 +25,7 @@ Each complex scenario SHALL include at least two edge cases drawn from concurren
 - **THEN** the page names at least two concrete edge cases and shows a non-runnable pseudocode sketch
 
 ### Requirement: Anti-patterns are explicit
-Each depth page SHALL state what misuse looks like and how to recognize it in review.
+Each standard pattern page SHALL state what misuse looks like and how to recognize it in review.
 
 #### Scenario: Misuse review
 - **WHEN** a learner reads an anti-pattern section
