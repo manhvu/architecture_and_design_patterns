@@ -34,3 +34,5 @@ examples/elixir/*/erl_crash.dump
 *.log
 tmp/
 .cache/
+.venv/
+site/
