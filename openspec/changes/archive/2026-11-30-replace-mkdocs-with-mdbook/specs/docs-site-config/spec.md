@@ -1,0 +1,29 @@
+# Spec Delta
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Material theme with search`
+  TO: `### Requirement: mdBook theme with search`
+
+## MODIFIED Requirements
+
+### Requirement: Full-content navigation
+The site config SHALL include every pattern, architecture, guide, and practice page in its navigation, mirroring the root README indexes.
+
+#### Scenario: Nav completeness
+- **WHEN** a maintainer compares the mdBook `SUMMARY.md` against the repo file list
+- **THEN** every markdown page under `patterns/`, `architecture/`, `guides/`, and `practice/` appears once
+
+### Requirement: mdBook theme with search
+The site SHALL use mdBook with its built-in search and a light/dark theme toggle.
+
+#### Scenario: Site renders
+- **WHEN** a contributor runs the documented build command
+- **THEN** the site builds without errors and search returns results for pattern names
+
+### Requirement: Relative links resolve
+All internal markdown links SHALL resolve under the site base URL without 404s.
+
+#### Scenario: Link check
+- **WHEN** a maintainer runs the documented link check
+- **THEN** zero broken internal links are reported

@@ -40,10 +40,7 @@ list:
 	@ls examples/elixir
 
 docs-build:
-	@mkdocs build --strict
+	@mdbook build
 
 docs-serve:
-	@mkdocs serve
-
-docs-deploy:
-	@mkdocs gh-deploy --force
+	@mdbook serve

@@ -2,19 +2,19 @@
 
 ## Purpose
 
-Configures MkDocs with Material so the whole repo (patterns, architecture, guides, practice) becomes a searchable, navigable site.
+Configures mdBook so the whole repo (patterns, architecture, guides, practice) becomes a searchable, navigable site.
 
 ## Requirements
 
 ### Requirement: Full-content navigation
-The site config SHALL include every pattern, architecture, guide, and practice page in its nav, mirroring the root README indexes.
+The site config SHALL include every pattern, architecture, guide, and practice page in its navigation, mirroring the root README indexes.
 
 #### Scenario: Nav completeness
-- **WHEN** a maintainer compares `mkdocs.yml` nav against the repo file list
+- **WHEN** a maintainer compares the mdBook `SUMMARY.md` against the repo file list
 - **THEN** every markdown page under `patterns/`, `architecture/`, `guides/`, and `practice/` appears once
 
-### Requirement: Material theme with search
-The site SHALL use Material for MkDocs with search enabled and a light/dark toggle.
+### Requirement: mdBook theme with search
+The site SHALL use mdBook with its built-in search and a light/dark theme toggle.
 
 #### Scenario: Site renders
 - **WHEN** a contributor runs the documented build command
