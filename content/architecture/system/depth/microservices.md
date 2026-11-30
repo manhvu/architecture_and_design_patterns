@@ -1,5 +1,7 @@
 # Microservices — Depth
 
+> Main page: [microservices](../microservices.md).
+
 ## Basic Recap
 
 Microservices divide a system into independently deployable capabilities with explicit APIs and private data ownership. Teams can release and scale a service without shipping the rest of the system. The architecture replaces in-process calls with networks, partial failures, versioned contracts, and distributed data decisions. It is an organizational and operational commitment, not merely a smaller code layout.

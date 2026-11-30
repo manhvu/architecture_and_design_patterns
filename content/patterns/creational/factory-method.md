@@ -48,6 +48,18 @@ Avoid when:
 
 Expected outcome: sending via email then SMS prints two lines naming each channel.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Hiding every `new` behind a creator hierarchy even when construction has no surrounding flow.
+- Review signal: Constructors with no common product interface, or a factory chosen by a long type-switch.
+- See [depth](depth/factory-method.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Abstract Factory](abstract-factory.md) — one product kind per creator vs a matching family.
+- [Builder](builder.md) — choose Builder when assembly needs ordered steps plus validation.
+- [Open/Closed](../../principles/solid.md#2-openclosed-principle-ocp) — extend by adding creators, not editing the flow.
+
 ## Exercise
 
 Add a push-notification creator without touching the alert flow. Show the two-line output.

@@ -1,5 +1,7 @@
 # Prototype — Depth
 
+> Main page: [prototype](../prototype.md).
+
 ## Basic Recap
 
 Prototype creates a new object by copying a configured exemplar instead of

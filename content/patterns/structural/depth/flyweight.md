@@ -1,5 +1,7 @@
 # Flyweight — Depth
 
+> Main page: [flyweight](../flyweight.md).
+
 ## Basic Recap
 
 Flyweight reduces memory use by sharing immutable state common to many small

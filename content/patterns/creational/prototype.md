@@ -50,6 +50,18 @@ Avoid when:
 
 Expected outcome: cloning a base goblin twice prints base plus two tweaked copies with independent stats.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Cloning shared mutable state so copies interfere with each other.
+- Review signal: Clones that need deep-copy fixes on every use — the prototype is not self-contained.
+- See [depth](depth/prototype.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Builder](builder.md) — build fresh vs clone then tweak.
+- [Flyweight](../structural/flyweight.md) — share repeatable state vs copy a tuned example.
+- [Memento](../behavioral/memento.md) — snapshot for restore vs clone for reuse.
+
 ## Exercise
 
 Add a third clone with different health and prove editing it leaves the base unchanged.

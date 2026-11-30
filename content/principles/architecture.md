@@ -26,6 +26,8 @@
 
 ## 23. Hexagonal Architecture (Ports and Adapters)
 
+> Canonical treatment: [Hexagonal architecture](../architecture/application/hexagonal.md). This entry is a summary — see the canonical page for structure, rules, and trade-offs.
+
 **Definition.** Isolate business logic from external systems through ports and adapters; the domain depends on interfaces, not infrastructure.
 
 **Rationale.** External systems (DB, messaging, HTTP) change and are hard to test. Ports define what the domain needs; adapters implement it, keeping the domain pure and testable with fakes.
@@ -34,9 +36,11 @@
 
 **Anti-pattern / failure mode.** Domain code calling third-party SDKs directly. Review signal: tests that require real network or database.
 
-**Related.** Dependency Inversion (#5), Clean Architecture (#24), Dependency Rule (#22).
+**Related.** Dependency Inversion (#5), Clean Architecture (#24), Dependency Rule (#22), canonical [Hexagonal](../architecture/application/hexagonal.md).
 
 ## 24. Clean Architecture Principle
+
+> Canonical treatment: [Clean architecture](../architecture/application/clean.md). This entry is a summary — see the canonical page for rings, dependency rule, and trade-offs.
 
 **Definition.** Keep business rules independent of frameworks, databases, and delivery mechanisms; the core should be testable without its surroundings.
 
@@ -46,9 +50,11 @@
 
 **Anti-pattern / failure mode.** Business logic scattered across controllers and ORM entities. Review signal: cannot run business tests without booting the framework.
 
-**Related.** Hexagonal (#23), Onion (#25), Dependency Rule (#22).
+**Related.** Hexagonal (#23), Onion (#25), Dependency Rule (#22), canonical [Clean](../architecture/application/clean.md).
 
 ## 25. Onion Architecture
+
+> Canonical treatment: [Onion architecture](../architecture/application/onion.md). This entry is a summary — see the canonical page for rings and dependency rules.
 
 **Definition.** Organize dependencies toward the application core; each layer depends only on the layers inside it.
 
@@ -58,7 +64,7 @@
 
 **Anti-pattern / failure mode.** Inner layers referencing outer ones; circular dependencies between layers. Review signal: domain package importing application or infrastructure.
 
-**Related.** Clean Architecture (#24), Dependency Rule (#22).
+**Related.** Clean Architecture (#24), Dependency Rule (#22), canonical [Onion](../architecture/application/onion.md).
 
 ## 26. Domain-Driven Design (DDD)
 

@@ -1,5 +1,7 @@
 # Composite — Depth
 
+> Main page: [composite](../composite.md).
+
 ## Basic Recap
 
 Composite represents individual objects and groups of objects behind one common

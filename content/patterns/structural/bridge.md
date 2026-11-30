@@ -51,6 +51,18 @@ Links to runnable code (same scenario, four languages):
 
 Expected outcome: a basic remote powers on the Sony TV and a mute remote silences the LG speaker.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Splitting one dimension that never varies into two hierarchies.
+- Review signal: Abstraction and implementation changing in lockstep anyway.
+- See [depth](depth/bridge.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Adapter](adapter.md) — grow both sides independently vs fit one side to the other.
+- [Strategy](../behavioral/strategy.md) — vary implementation of one step vs vary both dimensions.
+- [Composition over Inheritance](../../principles/general-design.md#12-composition-over-inheritance) — the principle behind the split.
+
 ## Exercise
 
 Add a Philips TV device (no remote edits) and a sleep-timer remote that wraps any device. Both new units must work with the existing opposite side untouched.

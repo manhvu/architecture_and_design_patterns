@@ -1,5 +1,7 @@
 # Command — Depth
 
+> Main page: [command](../command.md).
+
 ## Basic Recap
 
 Command turns a request into an object containing the action and the data needed

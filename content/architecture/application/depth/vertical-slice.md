@@ -1,5 +1,7 @@
 # Vertical Slice Architecture — Depth
 
+> Main page: [vertical-slice](../vertical-slice.md).
+
 ## Basic Recap
 
 Vertical slice architecture groups a feature's request, validation, handler, and infrastructure choices in one place. Slices may use different implementation styles because their internal decisions are private. Shared code is reserved for genuinely stable concepts rather than anticipated reuse. This optimizes for feature-level change and deletion instead of uniform technical layers.

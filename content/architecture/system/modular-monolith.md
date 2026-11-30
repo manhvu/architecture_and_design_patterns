@@ -65,8 +65,25 @@ billing.read_table(orders.order_lines)  # must call orders API
 - Cost: boundary discipline needs tooling and reviews; without enforcement it decays back into a tangled monolith.
 - Cost: runtime scaling is still all-or-nothing since every module ships in one process, and a faulty module can crash its neighbors.
 
+## When to Use / When Not to Use
+
+Use when:
+- One team needing boundaries first without service ops overhead.
+- Extraction-ready structure before splitting.
+
+Avoid when:
+- Capabilities needing independent scaling/deploys now — go Microservices.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Module boundaries only on paper, bypassed by direct DB access.
+- Review signal: Cross-module imports with no fitness-function enforcement.
+- See [depth](depth/modular-monolith.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Monolithic](monolithic.md) — the simpler starting point this pattern adds discipline to.
 - [Microservices](microservices.md) — the natural next step once a module's boundary and load justify independent deployment.
 - [CQRS + Event Sourcing](cqrs-event-sourcing.md) — can be applied inside one module to separate its reads from its writes.
+- [Modular Monolith Orders](../../practice/modular-monolith-orders.md) — extraction-ready exercise.
+- [Common Closure](../../principles/architecture.md#32-common-closure-principle-ccp) — co-locate what changes together.

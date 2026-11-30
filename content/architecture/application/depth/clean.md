@@ -1,5 +1,7 @@
 # Clean Architecture — Depth
 
+> Main page: [clean](../clean.md).
+
 ## Basic Recap
 
 Clean architecture separates enterprise entities, application use cases, interface adapters, and external drivers. Source dependencies point inward, while outer adapters translate transport and persistence data into plain inputs and outputs. Use cases coordinate policy without knowing which web framework or database invokes them. The structure pays off when business behavior outlives several generations of technology.

@@ -1,6 +1,8 @@
 # Engineering Principles
 
-A study catalog of 110 software engineering, architecture, design, and development principles, grouped into 11 categories. Each principle has its own section with a definition, rationale, example, anti-pattern or failure mode, and related principles. Use it alongside the [pattern selection guide](../guides/selection.md) and the architecture pages.
+> Part of the unified study index: [Home](../../index.md) · how to choose in [selection guide](../../guides/selection.md#3-principles).
+
+A study catalog of 110 software engineering, architecture, design, and development principles, grouped into 11 categories. Each principle has its own section with a definition, rationale, example, anti-pattern or failure mode, and related principles. Use it alongside the [pattern selection guide](../../guides/selection.md) and the architecture pages.
 
 ## How to use this catalog
 

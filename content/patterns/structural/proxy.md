@@ -51,6 +51,18 @@ Links to runnable code (same scenario, four languages):
 
 Expected outcome: the first display loads the file from disk; the second display is served from cache.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A proxy that duplicates the subject's logic instead of delegating.
+- Review signal: Proxies stacked so latency and failure modes are opaque.
+- See [depth](depth/proxy.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Decorator](decorator.md) — control access vs add duties.
+- [Adapter](adapter.md) — same interface with control vs translated interface.
+- [Zero Trust](../../principles/security.md#62-zero-trust-principle) — verify on every access, including through proxies.
+
 ## Exercise
 
 Add an access check: displaying a photo named `private.png` must print a denial line and never load the file, while normal photos keep the load-once behavior.

@@ -1,5 +1,7 @@
 # Iterator — Depth
 
+> Main page: [iterator](../iterator.md).
+
 ## Basic Recap
 
 Iterator provides sequential access to elements without exposing the underlying

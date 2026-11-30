@@ -1,5 +1,7 @@
 # CQRS + Event Sourcing — Depth
 
+> Main page: [cqrs-event-sourcing](../cqrs-event-sourcing.md).
+
 ## Basic Recap
 
 CQRS separates command handling from query models, and event sourcing stores each accepted state change as an immutable event. The write model enforces invariants and appends events; projectors derive disposable read views from the log. Replays support audits, historical reconstruction, and new queries without changing the original decisions. This power brings eventual consistency, schema evolution, and projection operations.

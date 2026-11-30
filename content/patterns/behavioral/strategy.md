@@ -50,6 +50,18 @@ Avoid when:
 
 Expected outcome: paying $100 by card then by cash prints two distinct lines with the same total.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A strategy interface with one implementation and no expected variants.
+- Review signal: Callers switching on type tags instead of injecting the variant.
+- See [depth](depth/strategy.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [State](state.md) — caller picks vs object transitions.
+- [Template Method](template-method.md) — inject the step vs subclass it.
+- [Order Pipeline](../../practice/order-pipeline.md) — strategies isolate payment variants.
+
 ## Exercise
 
 Add a wallet method that charges a $1 fee. Total must still print $101 for wallet and $100 for others. Do not edit the order flow file beyond registering the new method.

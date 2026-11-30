@@ -1,5 +1,7 @@
 # Interpreter — Depth
 
+> Main page: [interpreter](../interpreter.md).
+
 ## Basic Recap
 
 Interpreter represents the grammar of a small language as expressions that can

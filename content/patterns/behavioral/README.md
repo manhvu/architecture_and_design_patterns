@@ -1,5 +1,7 @@
 # Behavioral Patterns
 
+> Part of the unified study index: [Home](../../../index.md) · canonical comparisons in [selection guide](../../../guides/selection.md#1-patterns).
+
 How objects talk, share work, and evolve over time. All behavioral pages follow
 the same template: intent, a concrete scenario, structure diagram, trade-offs,
 usage guidance, runnable examples, an exercise, and a self-check.

@@ -51,6 +51,18 @@ Avoid when:
 
 Expected outcome: rendering light then dark prints a matched button + checkbox line per theme.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Forcing a family abstraction over products that never need to match.
+- Review signal: Families where callers mix parts from different variants.
+- See [depth](depth/abstract-factory.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Factory Method](factory-method.md) — one kind vs a family.
+- [Builder](builder.md) — family selection vs step-by-step assembly.
+- [Abstract Factory depth](depth/abstract-factory.md) — edge cases for variant consistency.
+
 ## Exercise
 
 Add a high-contrast factory producing its own button + checkbox without editing client render code.

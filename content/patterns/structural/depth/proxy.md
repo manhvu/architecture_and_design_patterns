@@ -1,5 +1,7 @@
 # Proxy — Depth
 
+> Main page: [proxy](../proxy.md).
+
 ## Basic Recap
 
 Proxy stands in for another object while preserving its interface, adding a

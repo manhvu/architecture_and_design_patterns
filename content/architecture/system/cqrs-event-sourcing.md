@@ -59,8 +59,24 @@ rebuild: drop order-view, replay events 1..N -> identical view
 - Cost: two models to maintain plus projector lag — reads are eventually consistent and debugging spans commands, log, and projections.
 - Cost: event-schema and storage discipline — the immutable log grows forever and needs versioning, retention, and replay tooling.
 
+## When to Use / When Not to Use
+
+Use when:
+- Reads and writes scale or evolve differently; audit/replay matters.
+
+Avoid when:
+- Simple CRUD with one model sufficing — the split adds cost.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Applying CQRS to every aggregate, duplicating models with no scaling need.
+- Review signal: Event log with no schema evolution plan.
+- See [depth](depth/cqrs-event-sourcing.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Event-Driven](event-driven.md) — shares events and brokers, but this pattern adds read/write separation and a persistent log as truth; event-driven alone is only about async delivery.
 - [Microservices](microservices.md) — a service can adopt CQRS internally while still exposing a normal API to other services.
 - [Modular Monolith](modular-monolith.md) — a module can use event sourcing for its own state without distributing the whole system.
+- [Event Sourcing (#51)](../../principles/distributed-systems.md#51-event-sourcing-principle) and [CQRS (#52)](../../principles/distributed-systems.md#52-cqrs-command-query-responsibility-segregation) — principle summaries.
+- [Event-Driven Payments](../../practice/event-driven-payments.md) — replayable payments exercise.

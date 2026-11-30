@@ -1,5 +1,7 @@
 # Hexagonal Architecture — Depth
 
+> Main page: [hexagonal](../hexagonal.md).
+
 ## Basic Recap
 
 Hexagonal architecture places application behavior behind ports that describe what the core needs or offers. Driving adapters translate web requests, commands, or tests into those ports, while driven adapters connect storage and external systems. Dependencies point toward the core, so infrastructure choices remain replaceable. The pattern is most useful when several delivery mechanisms share meaningful business rules.

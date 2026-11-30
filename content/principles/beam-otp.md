@@ -12,7 +12,9 @@
 
 **Related.** Supervision Tree (#104), Fault Isolation (#102).
 
-## 102. Fault Isolation
+## 102. Fault Isolation (BEAM/OTP Supervision)
+
+> Process-supervision scope — for service-level containment see [Fault Isolation (Distributed Services)](distributed-systems.md#49-fault-isolation-principle-distributed-services).
 
 **Definition.** Isolate failures within independent processes; a crash in one process should not take down others.
 
@@ -22,7 +24,7 @@
 
 **Anti-pattern / failure mode.** Shared state or linked processes that propagate crashes. Review signal: one user action taking down the node.
 
-**Related.** Share Nothing (#103), Bulkhead (#39).
+**Related.** Share Nothing (#103), Bulkhead (#39), Fault Isolation (Distributed Services) (#49).
 
 ## 103. Share Nothing
 

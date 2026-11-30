@@ -1,5 +1,7 @@
 # Capstone Practice
 
+> Part of the unified study index: [Home](../../index.md).
+
 Six multi-pattern exercises that combine design and architecture patterns under realistic delivery constraints. Each capstone includes a scenario, required pattern combination, illustrative non-runnable sketch, and an observable review rubric.
 
 ## Design-only

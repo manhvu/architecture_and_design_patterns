@@ -10,7 +10,7 @@
 
 **Anti-pattern / failure mode.** "Trusted internal network" assumptions; skipping auth for service-to-service calls. Review signal: a compromised internal host can reach everything.
 
-**Related.** Defense in Depth (#63), Complete Mediation (#65).
+**Related.** Defense in Depth (#63), Complete Mediation (#65), guarded access ([Proxy](../patterns/structural/proxy.md)).
 
 ## 63. Defense in Depth
 
@@ -22,7 +22,7 @@
 
 **Anti-pattern / failure mode.** Relying on one control (e.g., a WAF) as the only protection. Review signal: a single bypass grants full access.
 
-**Related.** Zero Trust (#62), Fail Securely (#66).
+**Related.** Zero Trust (#62), Fail Securely (#66), bulkhead isolation ([Bulkhead](#39)).
 
 ## 64. Secure by Default
 
@@ -34,7 +34,7 @@
 
 **Anti-pattern / failure mode.** Insecure defaults (open ports, default passwords) that users must remember to fix. Review signal: production systems running with default credentials.
 
-**Related.** Economy of Mechanism (#67), Least Privilege (#18).
+**Related.** Economy of Mechanism (#67), Least Privilege (#18), minimal attack surface ([Facade](../patterns/structural/facade.md)).
 
 ## 65. Complete Mediation
 
@@ -46,7 +46,7 @@
 
 **Anti-pattern / failure mode.** Checking auth once and trusting subsequent calls; "admin mode" flags. Review signal: privilege escalation via stale sessions.
 
-**Related.** Fail Securely (#66), Zero Trust (#62).
+**Related.** Fail Securely (#66), Zero Trust (#62), request interception ([Chain of Responsibility](../patterns/behavioral/chain-of-responsibility.md)).
 
 ## 66. Fail Securely
 
@@ -58,7 +58,7 @@
 
 **Anti-pattern / failure mode.** Fail-open logic that grants access on exceptions or missing config. Review signal: "allow by default" error handlers.
 
-**Related.** Fail Fast (#16), Complete Mediation (#65).
+**Related.** Fail Fast (#16), Complete Mediation (#65), safe defaults ([Secure by Default](#64)).
 
 ## 67. Economy of Mechanism
 
@@ -70,9 +70,11 @@
 
 **Anti-pattern / failure mode.** Custom cryptography or bespoke auth protocols. Review signal: security code that only one person understands.
 
-**Related.** KISS (#7), Defense in Depth (#63).
+**Related.** KISS (#7), Defense in Depth (#63), vetted building blocks ([Flyweight](../patterns/structural/flyweight.md)).
 
 ## 68. Least Common Mechanism
+
+> Shared-infrastructure scope (minimize shared paths) — for per-identity permissions see [Least Privilege (#18)](general-design.md#18-principle-of-least-privilege-polp).
 
 **Definition.** Minimize shared mechanisms and resources between users; shared paths can leak information or amplify impact.
 
@@ -82,7 +84,7 @@
 
 **Anti-pattern / failure mode.** Global caches keyed only by resource id, leaking data across users. Review signal: cross-tenant data exposure.
 
-**Related.** Least Privilege (#18), Separation of Privilege (#69).
+**Related.** Least Privilege (#18), Separation of Privilege (#69), per-tenant isolation ([Multi-Tenant SaaS](../practice/multi-tenant-saas.md)).
 
 ## 69. Separation of Privilege
 

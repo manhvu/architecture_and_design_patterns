@@ -1,5 +1,7 @@
 # Creational Patterns
 
+> Part of the unified study index: [Home](../../../index.md) · canonical comparisons in [selection guide](../../../guides/selection.md#1-patterns).
+
 Ways to make objects without tangling the code that uses them.
 
 - [Factory Method](factory-method.md) — one flow, subclasses pick the product kind.

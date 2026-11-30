@@ -51,6 +51,18 @@ Links to runnable code (same scenario, four languages):
 
 Expected outcome: listing the tree contents and printing the total size of 350 KB.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Forcing leaf and container to share operations that make no sense for leaves.
+- Review signal: Leaves throwing 'unsupported' for half the interface.
+- See [depth](depth/composite.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Decorator](decorator.md) — uniform trees vs combinable wrappers.
+- [Iterator](../behavioral/iterator.md) — walk the tree without exposing storage.
+- [Visitor](../behavioral/visitor.md) — add operations over the structure without editing it.
+
 ## Exercise
 
 Add a `count` step returning the number of files in a subtree (folders count 0 themselves). Root must report 2 without any client branching on file versus folder.

@@ -1,5 +1,7 @@
 # Visitor — Depth
 
+> Main page: [visitor](../visitor.md).
+
 ## Basic Recap
 
 Visitor adds an operation over a stable set of element types without placing

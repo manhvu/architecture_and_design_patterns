@@ -44,6 +44,18 @@ Avoid when:
 
 Expected outcome: typing extends the draft, a snapshot is kept, and restore prints the earlier text.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Snapshots taken so often that memory grows without a restore need.
+- Review signal: Mementos exposing internals they were meant to encapsulate.
+- See [depth](depth/memento.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Command](command.md) — snapshots make undo safe.
+- [Prototype](../creational/prototype.md) — restore later vs clone now.
+- [Deterministic Testing](../../principles/testing.md#75-deterministic-testing) — snapshots help reproduce failures.
+
 ## Exercise
 
 Keep two snapshots and add undo-twice support. Then cap history at depth 1 and document which restore now fails and why.

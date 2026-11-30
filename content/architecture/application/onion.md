@@ -58,8 +58,23 @@ outer Infrastructure:           # implements inner interfaces
 - Benefit: the domain model stays pure and stable while UI and infrastructure churn around it.
 - Cost: several rings and interface boundaries to maintain, which is heavyweight when the domain is thin.
 
+## When to Use / When Not to Use
+
+Use when:
+- Domain purity matters most and infrastructure must stay outside concentric rings.
+
+Avoid when:
+- UI-driven app where domain is thin — MVC/MVVM is enough.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Application services leaking into domain entities.
+- Review signal: Domain package importing infrastructure.
+- See [depth](depth/onion.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Hexagonal](hexagonal.md) — centers on ports and adapters rather than a domain-model core, but shares inward dependencies.
 - [Clean](clean.md) — nearly the same ring idea with entities and use cases named as the inner layers.
 - [Layered](layered.md) — simpler horizontal alternative when a rich domain core is overkill.
+- [Dependency Rule](../../principles/architecture.md#22-dependency-rule) — the rule onion enforces.

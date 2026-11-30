@@ -1,5 +1,7 @@
 # Strategy — Depth
 
+> Main page: [strategy](../strategy.md).
+
 ## Basic Recap
 
 Strategy encapsulates interchangeable algorithms behind one contract and lets a

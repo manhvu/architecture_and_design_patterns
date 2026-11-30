@@ -60,8 +60,24 @@ bus route:
 - Cost: the bus becomes a bottleneck and single point of governance friction — changes queue behind central teams and routing logic.
 - Cost: coarse services plus central mediation add latency and upgrade risk; scaling means scaling shared infrastructure everyone depends on.
 
+## When to Use / When Not to Use
+
+Use when:
+- Enterprise reuse across business units with governed shared services.
+
+Avoid when:
+- Small org or fast-moving product where ESB governance slows delivery.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Central ESB becoming a bottleneck and single point of failure.
+- Review signal: Coarse services versioned without compatibility guarantees.
+- See [depth](depth/soa.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Microservices](microservices.md) — finer-grained, team-owned services with decentralized governance instead of a central bus.
 - [Modular Monolith](modular-monolith.md) — a cheaper alternative when reuse is needed inside one organization without enterprise-wide integration.
 - [Event-Driven](event-driven.md) — can replace request/reply bus flows with async events where consumers do not need an immediate answer.
+- [Backward Compatibility](../../principles/api.md#80-backward-compatibility) — version shared contracts.
+- [API Consistency](../../principles/api.md#82-api-consistency-principle) — uniform service surface.

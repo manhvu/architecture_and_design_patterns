@@ -1,5 +1,7 @@
 # Monolithic Architecture — Depth
 
+> Main page: [monolithic](../monolithic.md).
+
 ## Basic Recap
 
 A monolith packages its user interface, business capabilities, and data access into one deployable application. Internal calls remain in-process and modules commonly share one database. Replicas run the same artifact, which keeps deployment, transactions, and debugging comparatively simple. The pattern trades independent scaling and fault isolation for low operational overhead.

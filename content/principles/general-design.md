@@ -50,6 +50,8 @@
 
 ## 10. Principle of Least Astonishment (POLA)
 
+> General-behavior scope — for API-surface predictability see [Principle of Least Surprise (#79)](api.md#79-principle-of-least-surprise).
+
 **Definition.** Software behavior should match user and developer expectations; avoid surprising side effects and inconsistent conventions.
 
 **Rationale.** Surprises cause misuse and bugs. Predictable behavior reduces cognitive load and makes APIs and systems trustworthy.
@@ -145,6 +147,8 @@
 **Related.** Fail Fast (#16), Complete Mediation (#65).
 
 ## 18. Principle of Least Privilege (PoLP)
+
+> Identity/access scope (who may do what) — for minimizing shared infrastructure see [Least Common Mechanism (#68)](security.md#68-least-common-mechanism), and for splitting critical actions see [Separation of Privilege (#69)](security.md#69-separation-of-privilege).
 
 **Definition.** Grant only the permissions necessary to perform a task; limit access so a compromised component cannot do more than it needs.
 

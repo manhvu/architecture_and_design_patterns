@@ -1,5 +1,7 @@
 # Structural Patterns
 
+> Part of the unified study index: [Home](../../../index.md) · canonical comparisons in [selection guide](../../../guides/selection.md#1-patterns).
+
 Structural patterns explain how objects and classes fit together into larger assemblies without tangling them. Where creational patterns handle making objects and behavioral patterns handle who does what, these seven handle how pieces connect.
 
 - [Adapter](adapter.md) — translates one interface into another so old and new code cooperate.

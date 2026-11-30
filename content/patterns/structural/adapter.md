@@ -50,6 +50,18 @@ Links to runnable code (same scenario, four languages):
 
 Expected outcome: printing one document through the adapter shows the client call plus the legacy printer receiving it.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Wrapping everything in adapters instead of fixing the contract once.
+- Review signal: Chains of adapters translating between adapters.
+- See [depth](depth/adapter.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Facade](facade.md) — fit an old interface vs simplify a subsystem.
+- [Proxy](proxy.md) — different interface vs same interface with control.
+- [Postel's Law](../../principles/api.md#78-postels-law-robustness-principle) — tolerant readers pair well with adapters.
+
 ## Exercise
 
 Add a second legacy device whose step is `fax(number, text)`. Wrap it in a new adapter behind the same `print(doc)` contract (send to a fixed number) without touching the client. Both adapters must print their two lines.

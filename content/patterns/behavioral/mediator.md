@@ -44,6 +44,18 @@ Avoid when:
 
 Expected outcome: Alice and Bob exchange two messages, each routed visibly through the room.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A mediator that becomes the god object holding all peer logic.
+- Review signal: Peers that can only be tested through the full mediator mesh.
+- See [depth](depth/mediator.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Observer](observer.md) — hub routing vs broadcasts.
+- [Facade](../structural/facade.md) — peers through a hub vs one call for a subsystem.
+- [Chat Router](../../practice/chat-router.md) — mediator screening with reversible moderation.
+
 ## Exercise
 
 Add a third user plus a mute rule: messages from muted senders never deliver. Keep all routing logic inside the room — users must not check mute lists themselves.

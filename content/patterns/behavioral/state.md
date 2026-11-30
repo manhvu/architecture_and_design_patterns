@@ -48,6 +48,18 @@ Avoid when:
 
 Expected outcome: pressing play then pause prints each state change in order.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A state machine with two states and no transitions — an enum would do.
+- Review signal: Transition logic scattered across states instead of owned explicitly.
+- See [depth](depth/state.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Strategy](strategy.md) — object transitions itself vs caller injects the variant.
+- [Template Method](template-method.md) — status-driven behavior vs fixed skeleton.
+- [Explicit State Ownership](../../principles/beam-otp.md#110-explicit-state-ownership) — one owner per state.
+
 ## Exercise
 
 Add a "stop" action returning to Stopped from either Playing or Paused. Then make pause-from-Stopped print "already stopped" instead of changing state.

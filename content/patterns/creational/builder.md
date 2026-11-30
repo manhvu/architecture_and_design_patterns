@@ -51,6 +51,18 @@ Avoid when:
 
 Expected outcome: building a monthly report prints header + rows + footer lines for the chosen format.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A builder for a flat object with two optional fields and no validation.
+- Review signal: Build steps that can run in any order with no final check — a plain constructor would do.
+- See [depth](depth/builder.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Factory Method](factory-method.md) — product choice vs ordered assembly.
+- [Prototype](prototype.md) — clone a tuned example vs build step by step.
+- [Order Pipeline](../../practice/order-pipeline.md) — builder separates order assembly from payment variants.
+
 ## Exercise
 
 Add a summary step that counts rows. Leave existing builders compiling by defaulting the step.

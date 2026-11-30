@@ -1,65 +1,58 @@
-# Design Patterns Study Resource
+# Design Patterns & Architecture Study
 
-Original study notes and runnable examples for all 23 GoF patterns in Elixir, Dart, Go, and Rust.
+Original study notes and runnable examples for all 23 GoF patterns in Elixir, Dart, Go, and Rust, plus architecture tutorials, engineering principles, and capstone practice.
 
 > Inspiration: refactoring.guru catalog and GeeksforGeeks catalog (coverage only — all prose, diagrams, and code here are original). See [CONTRIBUTING](guides/CONTRIBUTING.md).
 
-## Layout
+> Single source of truth: all study content lives under `content/` — see [content/MAPPING.md](content/MAPPING.md) for the symlink map (`patterns/`, `architecture/`, `principles/`, `practice/` at root and under `docs/` are views onto `content/`).
 
-- `content/` — all study content, grouped below:
-  - `content/patterns/` — per-pattern study pages grouped by category.
-  - `content/architecture/` — architecture patterns tutorial: application vs system tracks.
-  - `content/principles/` — [engineering principles index](content/principles/README.md) (110 principles across 11 categories).
-  - `content/practice/` — [capstone exercises](content/practice/README.md) combining multiple patterns.
-- `examples/elixir|dart|go|rust/<pattern>/` — one runnable scenario per pattern per language.
-- `guides/` — [selection guide](guides/selection.md), [contributing](guides/CONTRIBUTING.md), [github pages](guides/github-pages.md).
-- `content/patterns/*/depth/` and `content/architecture/*/depth/` — per-pattern depth layer (basic → complex → anti-pattern / failure modes).
+## 1. Design Patterns
 
-## Creational (5)
+Per-pattern study pages grouped by category, plus a unified [selection guide](guides/selection.md#1-patterns).
 
-- [Factory Method](patterns/creational/factory-method.md) — one flow, creators pick the product.
-- [Abstract Factory](patterns/creational/abstract-factory.md) — matching family from one doorway.
-- [Builder](patterns/creational/builder.md) — steps plus final check.
-- [Prototype](patterns/creational/prototype.md) — clone then tweak.
-- [Singleton](patterns/creational/singleton.md) — one shared owner.
-- Overview: [Creational](patterns/creational/README.md)
-- Depth: [factory-method](patterns/creational/depth/factory-method.md) · [abstract-factory](patterns/creational/depth/abstract-factory.md) · [builder](patterns/creational/depth/builder.md) · [prototype](patterns/creational/depth/prototype.md) · [singleton](patterns/creational/depth/singleton.md)
+- Creational (5): [Factory Method](patterns/creational/factory-method.md) · [Abstract Factory](patterns/creational/abstract-factory.md) · [Builder](patterns/creational/builder.md) · [Prototype](patterns/creational/prototype.md) · [Singleton](patterns/creational/singleton.md) — overview: [Creational](patterns/creational/README.md)
+- Structural (7): [Adapter](patterns/structural/adapter.md) · [Bridge](patterns/structural/bridge.md) · [Composite](patterns/structural/composite.md) · [Decorator](patterns/structural/decorator.md) · [Facade](patterns/structural/facade.md) · [Flyweight](patterns/structural/flyweight.md) · [Proxy](patterns/structural/proxy.md) — overview: [Structural](patterns/structural/README.md)
+- Behavioral (11): [Chain of Responsibility](patterns/behavioral/chain-of-responsibility.md) · [Command](patterns/behavioral/command.md) · [Interpreter](patterns/behavioral/interpreter.md) · [Iterator](patterns/behavioral/iterator.md) · [Mediator](patterns/behavioral/mediator.md) · [Memento](patterns/behavioral/memento.md) · [Observer](patterns/behavioral/observer.md) · [State](patterns/behavioral/state.md) · [Strategy](patterns/behavioral/strategy.md) · [Template Method](patterns/behavioral/template-method.md) · [Visitor](patterns/behavioral/visitor.md) — overview: [Behavioral](patterns/behavioral/README.md)
+- Depth layer (per-pattern advanced notes): `patterns/*/depth/` — e.g. [factory-method depth](patterns/creational/depth/factory-method.md)
 
-## Structural (7)
+## 2. Architecture (Application / System)
 
-- [Adapter](patterns/structural/adapter.md) — fit an old interface to a new contract.
-- [Bridge](patterns/structural/bridge.md) — vary abstraction and implementation separately.
-- [Composite](patterns/structural/composite.md) — trees of wholes and parts.
-- [Decorator](patterns/structural/decorator.md) — add duties at runtime.
-- [Facade](patterns/structural/facade.md) — one simple call for a subsystem.
-- [Flyweight](patterns/structural/flyweight.md) — share small repeatable state.
-- [Proxy](patterns/structural/proxy.md) — guard, cache, or defer access.
-- Overview: [Structural](patterns/structural/README.md)
-- Depth: [adapter](patterns/structural/depth/adapter.md) · [bridge](patterns/structural/depth/bridge.md) · [composite](patterns/structural/depth/composite.md) · [decorator](patterns/structural/depth/decorator.md) · [facade](patterns/structural/depth/facade.md) · [flyweight](patterns/structural/depth/flyweight.md) · [proxy](patterns/structural/depth/proxy.md)
+Two tracks: how code is structured inside one project vs how services communicate at scale. Overview and decision guidance: [architecture tutorial](architecture/README.md) and [selection guide §2](guides/selection.md#2-architecture).
 
-## Behavioral (11)
+- Application (6): [Layered](architecture/application/layered.md) · [Hexagonal](architecture/application/hexagonal.md) · [Onion](architecture/application/onion.md) · [Clean](architecture/application/clean.md) · [Vertical Slice](architecture/application/vertical-slice.md) · [MVC / MVVM / MVP](architecture/application/mvc-mvvm-mvp.md)
+- System (7): [Monolithic](architecture/system/monolithic.md) · [Modular Monolith](architecture/system/modular-monolith.md) · [Microservices](architecture/system/microservices.md) · [Event-Driven](architecture/system/event-driven.md) · [Serverless](architecture/system/serverless.md) · [SOA](architecture/system/soa.md) · [CQRS & Event Sourcing](architecture/system/cqrs-event-sourcing.md)
+- Depth layer: `architecture/*/depth/` — complex scenarios, edge cases, anti-patterns
 
-- [Chain of Responsibility](patterns/behavioral/chain-of-responsibility.md) — pass the request along.
-- [Command](patterns/behavioral/command.md) — requests as objects with undo.
-- [Interpreter](patterns/behavioral/interpreter.md) — evaluate a tiny language.
-- [Iterator](patterns/behavioral/iterator.md) — walk without exposing storage.
-- [Mediator](patterns/behavioral/mediator.md) — peers talk through a hub.
-- [Memento](patterns/behavioral/memento.md) — snapshot and restore.
-- [Observer](patterns/behavioral/observer.md) — broadcast to followers.
-- [State](patterns/behavioral/state.md) — behavior follows status.
-- [Strategy](patterns/behavioral/strategy.md) — swappable single step.
-- [Template Method](patterns/behavioral/template-method.md) — fixed skeleton, varying step.
-- [Visitor](patterns/behavioral/visitor.md) — new ops over a structure.
-- Overview: [Behavioral](patterns/behavioral/README.md)
-- Depth: [chain-of-responsibility](patterns/behavioral/depth/chain-of-responsibility.md) · [command](patterns/behavioral/depth/command.md) · [interpreter](patterns/behavioral/depth/interpreter.md) · [iterator](patterns/behavioral/depth/iterator.md) · [mediator](patterns/behavioral/depth/mediator.md) · [memento](patterns/behavioral/depth/memento.md) · [observer](patterns/behavioral/depth/observer.md) · [state](patterns/behavioral/depth/state.md) · [strategy](patterns/behavioral/depth/strategy.md) · [template-method](patterns/behavioral/depth/template-method.md) · [visitor](patterns/behavioral/depth/visitor.md)
+## 3. Principles
+
+Study catalog of 110 principles across 11 categories — see [principles index](principles/README.md) and [selection guide §3](guides/selection.md#3-principles).
+
+- [SOLID](principles/solid.md) (1–5) · [General Design](principles/general-design.md) (6–20) · [Architecture](principles/architecture.md) (21–33) · [Distributed Systems](principles/distributed-systems.md) (34–52) · [Performance](principles/performance.md) (53–61) · [Security](principles/security.md) (62–69) · [Testing](principles/testing.md) (70–77) · [API](principles/api.md) (78–84) · [Development](principles/development.md) (85–92) · [Functional](principles/functional.md) (93–100) · [BEAM/OTP](principles/beam-otp.md) (101–110)
+
+## 4. Practice
+
+Capstone exercises combining patterns and architecture — see [practice index](practice/README.md).
+
+- [Resilient E-Commerce Order Pipeline](practice/order-pipeline.md) · [Concurrent Multi-Format Report Generator](practice/report-generator.md) · [Moderated Multi-Room Chat Router](practice/chat-router.md) · [Extraction-Ready Modular Monolith](practice/modular-monolith-orders.md) · [Replayable Event-Driven Payments](practice/event-driven-payments.md) · [Isolated Multi-Tenant SaaS](practice/multi-tenant-saas.md)
+
+## 5. Guides
+
+- [Selection guide](guides/selection.md) — patterns, architecture, and principles in one place (problem → 2–3 candidates + confused-pair tables)
+- [Contributing](guides/CONTRIBUTING.md) — originality rules and page templates
+- [GitHub Pages](guides/github-pages.md) — local preview and deploy
 
 ## Suggested study order
 
 1. Strategy, Observer, Factory Method — core vocabulary.
 2. Decorator, Adapter, Facade, Command, State.
 3. Builder, Abstract Factory, Composite, Iterator, Template Method.
-4. Singleton, Bridge, Proxy, Chain of Responsibility, Mediator.
-5. Prototype, Flyweight, Memento, Interpreter, Visitor.
+4. Layered, Monolithic — the baseline everything else reacts to.
+5. Vertical Slice, Modular Monolith — first escapes from pure layering.
+6. Hexagonal, Onion, Clean — ports, rings, and dependency rules as a group.
+7. Singleton, Bridge, Proxy, Chain of Responsibility, Mediator.
+8. Microservices, Event-Driven — distribution and async as a group.
+9. Prototype, Flyweight, Memento, Interpreter, Visitor.
+10. SOA, Serverless, CQRS & Event Sourcing — enterprise, functions, and data separation last.
 
 ## Running examples
 

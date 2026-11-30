@@ -53,8 +53,24 @@ checkout.place_order() -> data-access.save(order)
 - Cost: scaling is coarse — a busy checkout path forces replication of the entire app, wasting resources.
 - Cost: a single failure or slow dependency can take down everything, and the codebase gets harder to split as it grows.
 
+## When to Use / When Not to Use
+
+Use when:
+- Solo project or early product with one team and one deployable.
+
+Avoid when:
+- Independent scaling or deploy per capability outweighs ops cost — consider Modular Monolith first, then Microservices.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: A 'modular' monolith with no boundaries — big ball of mud.
+- Review signal: One slow dependency stalling the whole deploy.
+- See [depth](depth/monolithic.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Modular Monolith](modular-monolith.md) — keeps one deployment but enforces strict module boundaries as a stepping stone out.
 - [Microservices](microservices.md) — splits the monolith into independently deployable services when teams and scale demand it.
 - [Serverless](serverless.md) — removes server management entirely, opposite extreme from managing one server app yourself.
+- [Single Source of Truth](../../principles/development.md#90-single-source-of-truth-ssot) — one codebase, one truth.
+- [Layered](../application/layered.md) — typical in-process structure.

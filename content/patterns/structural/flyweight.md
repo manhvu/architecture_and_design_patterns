@@ -53,6 +53,18 @@ Links to runnable code (same scenario, four languages):
 
 Expected outcome: rendering 1000 glyphs reports 2 shared styles and the reuse count.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Sharing state that is rarely repeated, adding lookup cost for no gain.
+- Review signal: Shared state mutated through one user affecting others.
+- See [depth](depth/flyweight.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Prototype](../creational/prototype.md) — share repeatable state vs clone a tuned copy.
+- [Singleton](../creational/singleton.md) — one shared owner vs many shared values.
+- [Bounded Resource](../../principles/performance.md#58-bounded-resource-principle) — share to bound memory.
+
 ## Exercise
 
 Add a third style (underline) used by 50 of the glyphs. The factory must still hold exactly 3 shared records, and the reuse count must update accordingly.

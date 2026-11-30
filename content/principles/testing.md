@@ -10,7 +10,7 @@
 
 **Anti-pattern / failure mode.** An "ice-cream cone": many slow E2E tests and few unit tests. Review signal: long CI times and flaky suites.
 
-**Related.** FIRST (#72), Continuous Integration (#76).
+**Related.** FIRST (#72), Continuous Integration (#76), capstone review rubrics ([practice](../practice/README.md)).
 
 ## 71. Arrange-Act-Assert (AAA)
 
@@ -22,7 +22,7 @@
 
 **Anti-pattern / failure mode.** Tests that mix setup, multiple actions, and assertions; tests asserting several unrelated things. Review signal: a failing test doesn't say what broke.
 
-**Related.** Test Isolation (#74), FIRST (#72).
+**Related.** Test Isolation (#74), FIRST (#72), testable requests ([Command](../patterns/behavioral/command.md)).
 
 ## 72. FIRST Principles
 
@@ -34,7 +34,7 @@
 
 **Anti-pattern / failure mode.** Slow, order-dependent, flaky tests that require manual checking. Review signal: developers stop running the suite locally.
 
-**Related.** Deterministic Testing (#75), Test Isolation (#74).
+**Related.** Deterministic Testing (#75), Test Isolation (#74), swappable test doubles ([Strategy](../patterns/behavioral/strategy.md)).
 
 ## 73. Shift Left Testing
 
@@ -46,7 +46,7 @@
 
 **Anti-pattern / failure mode.** Testing only in a late QA phase; discovering integration issues at release. Review signal: defects found late with large fix cost.
 
-**Related.** Continuous Integration (#76), Regression Testing (#77).
+**Related.** Continuous Integration (#76), Regression Testing (#77), small testable slices ([Vertical Slice](../architecture/application/vertical-slice.md)).
 
 ## 74. Test Isolation Principle
 
@@ -58,7 +58,7 @@
 
 **Anti-pattern / failure mode.** Tests that mutate shared global state or depend on execution order. Review signal: tests pass alone but fail in suite.
 
-**Related.** Deterministic Testing (#75), FIRST (#72).
+**Related.** Deterministic Testing (#75), FIRST (#72), snapshot/restore for tests ([Memento](../patterns/behavioral/memento.md)).
 
 ## 75. Deterministic Testing
 
@@ -70,7 +70,7 @@
 
 **Anti-pattern / failure mode.** Tests depending on real time, randomness, or network. Review signal: tests that fail intermittently without code changes.
 
-**Related.** Test Isolation (#74), FIRST (#72).
+**Related.** Test Isolation (#74), FIRST (#72), in-memory fakes ([Hexagonal](../architecture/application/hexagonal.md)).
 
 ## 76. Continuous Integration Principle
 
@@ -82,7 +82,7 @@
 
 **Anti-pattern / failure mode.** Long-lived feature branches merged rarely; "integration hell." Review signal: large, risky merges.
 
-**Related.** Small Batch (#87), Feedback Loop (#88).
+**Related.** Small Batch (#87), Feedback Loop (#88), enforced module boundaries ([Modular Monolith](../architecture/system/modular-monolith.md)).
 
 ## 77. Regression Testing
 

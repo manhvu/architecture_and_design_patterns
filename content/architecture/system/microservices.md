@@ -61,8 +61,24 @@ service billing:
 - Cost: distributed operations — service discovery, versioning, retries, tracing, and many pipelines multiply operational load.
 - Cost: data consistency gets harder — cross-service transactions become sagas or eventual consistency instead of one database commit.
 
+## When to Use / When Not to Use
+
+Use when:
+- Capabilities needing independent scaling, deploys, and data ownership.
+
+Avoid when:
+- One team with uniform scale — Modular Monolith is cheaper.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Shared database across services with distributed transactions everywhere.
+- Review signal: Chatty synchronous calls recreating the monolith over the network.
+- See [depth](depth/microservices.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Modular Monolith](modular-monolith.md) — prefer it first when boundaries are uncertain; it is cheaper to run than services.
 - [Event-Driven](event-driven.md) — the common way microservices stay decoupled, reacting to events instead of chaining calls.
 - [SOA](soa.md) — an earlier, coarser-grained take on reusable services, often with a central bus instead of independent services.
+- [You Build It, You Run It](../../principles/development.md#91-you-build-it-you-run-it) — ownership per service.
+- [Event-Driven Payments](../../practice/event-driven-payments.md) — duplicate-safe processing across services.

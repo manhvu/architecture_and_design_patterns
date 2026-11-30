@@ -1,5 +1,7 @@
 # Builder — Depth
 
+> Main page: [builder](../builder.md).
+
 ## Basic Recap
 
 Builder constructs a complex object through a sequence of meaningful steps while

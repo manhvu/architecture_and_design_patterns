@@ -60,8 +60,24 @@ function send-receipt:
 - Cost: cold starts, timeouts, and runtime limits constrain long-running or latency-sensitive work.
 - Cost: provider coupling and cost surprises — egress, invocations, and managed-service bills need monitoring, and deep provider features are hard to port.
 
+## When to Use / When Not to Use
+
+Use when:
+- Spiky workloads with minimal ops, event-triggered functions plus managed backends.
+
+Avoid when:
+- Long-running, stateful, or latency-critical paths with sustained load.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Functions chained into a distributed monolith with hidden latency.
+- Review signal: No idempotency on retried invocations causing duplicates.
+- See [depth](depth/serverless.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Event-Driven](event-driven.md) — serverless functions are usually triggered by events from queues, streams, or storage.
 - [Microservices](microservices.md) — functions can serve as the smallest deployable unit, but without long-lived service processes.
 - [Monolithic](monolithic.md) — the opposite starting point: one always-on process you manage yourself versus zero-managed ephemeral units.
+- [Bounded Resource](../../principles/performance.md#58-bounded-resource-principle) — configure timeouts and concurrency.
+- [Multi-Tenant SaaS](../../practice/multi-tenant-saas.md) — elastic bursts per tenant.

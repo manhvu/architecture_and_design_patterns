@@ -1,5 +1,7 @@
 # Service-Oriented Architecture — Depth
 
+> Main page: [soa](../soa.md).
+
 ## Basic Recap
 
 Service-oriented architecture exposes coarse business capabilities for reuse across applications and organizational units. Services own canonical data and publish governed contracts, often through a central bus or gateway. The mediation layer supplies routing, protocol translation, security, and auditing. This favors enterprise consistency and legacy interoperability over maximum team autonomy.

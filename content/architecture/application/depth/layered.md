@@ -1,5 +1,7 @@
 # Layered Architecture — Depth
 
+> Main page: [layered](../layered.md).
+
 ## Basic Recap
 
 Layered architecture separates presentation, business rules, and persistence into a downward-pointing stack. Each layer exposes a contract to the layer above and hides the mechanics of the layer below. The approach works because most developers can infer where a change belongs without learning a large framework. Its value disappears when layers become labels rather than enforced dependency boundaries.

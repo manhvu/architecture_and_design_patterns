@@ -50,6 +50,18 @@ Links to runnable code (same scenario, four languages):
 
 Expected outcome: one `start_movie` call prints the dim, lower, and play steps in order.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A facade that grows every subsystem method — a new god object.
+- Review signal: Callers bypassing the facade because it hides what they need.
+- See [depth](depth/facade.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Adapter](adapter.md) — simplify vs translate.
+- [Mediator](../behavioral/mediator.md) — one call driving a subsystem vs peers talking through a hub.
+- [API Consistency](../../principles/api.md#82-api-consistency-principle) — facades should stay uniform.
+
 ## Exercise
 
 Add a `shut_down` step that reverses the sequence (stop playback, raise screen, brighten lights). Callers must still use one call, and the start order must stay unchanged.

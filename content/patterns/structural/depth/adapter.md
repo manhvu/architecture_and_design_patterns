@@ -1,5 +1,7 @@
 # Adapter — Depth
 
+> Main page: [adapter](../adapter.md).
+
 ## Basic Recap
 
 Adapter exposes the interface a client expects while translating calls and data

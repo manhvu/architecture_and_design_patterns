@@ -46,6 +46,18 @@ Avoid when:
 
 Expected outcome: pressing on prints the light is ON, then undo prints it is OFF again.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Commands as glorified function calls with no queue, log, or undo need.
+- Review signal: Command classes with one method that only forwards — indirection without benefit.
+- See [depth](depth/command.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Memento](memento.md) — commands plus snapshots enable undo.
+- [Strategy](state.md) — requests as objects vs swappable steps.
+- [Order Pipeline](../../practice/order-pipeline.md) — commands separate payment variants from refunds.
+
 ## Exercise
 
 Add a dim command that sets brightness to 50 and undoes back to the previous level. Store enough prior state in the command to make undo exact.

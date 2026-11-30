@@ -1,5 +1,7 @@
 # Architecture Patterns Tutorial
 
+> Part of the unified study index: [Home](../../index.md) · canonical decision guidance in [selection guide](../../guides/selection.md#2-architecture).
+
 Two tracks: how code is structured inside one project vs how services and infrastructure communicate at scale. All pages are original prose with text-native Mermaid diagrams and illustrative pseudocode.
 
 ## Application Architecture (Code Structure)

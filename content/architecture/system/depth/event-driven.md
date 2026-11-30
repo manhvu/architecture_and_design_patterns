@@ -1,5 +1,7 @@
 # Event-Driven Architecture — Depth
 
+> Main page: [event-driven](../event-driven.md).
+
 ## Basic Recap
 
 Event-driven architecture publishes durable facts that other components can consume asynchronously. Producers do not need to know every reaction, and consumers can scale or recover at their own pace. A broker buffers delivery, but domain truth remains with the producing application unless a stronger log-based model is chosen. The approach exchanges immediate consistency and simple call traces for loose coupling and elasticity.

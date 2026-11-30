@@ -1,5 +1,7 @@
 # Observer — Depth
 
+> Main page: [observer](../observer.md).
+
 ## Basic Recap
 
 Observer establishes a one-to-many notification relationship in which a subject

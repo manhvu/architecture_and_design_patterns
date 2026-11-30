@@ -1,5 +1,7 @@
 # Bridge — Depth
 
+> Main page: [bridge](../bridge.md).
+
 ## Basic Recap
 
 Bridge separates an abstraction's user-facing behavior from the implementation

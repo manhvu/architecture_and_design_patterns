@@ -66,8 +66,24 @@ adapter InMemoryOrderStore implements OrderStore:  # test adapter
 - Benefit: business logic stays independent of frameworks and infrastructure, so adapters are swappable and the core is easy to test.
 - Cost: more interfaces and adapter classes than plain layering, which can feel like ceremony for simple CRUD apps.
 
+## When to Use / When Not to Use
+
+Use when:
+- Core logic must run with swapped UI/DB/providers or with in-memory fakes.
+
+Avoid when:
+- Single fixed stack with no swap need — Layered is simpler.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Ports defined per adapter instead of per domain need, leaking infrastructure into the core.
+- Review signal: Core importing adapter packages.
+- See [depth](depth/hexagonal.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Onion](onion.md) — same inward-dependency spirit with the domain model at the center instead of ports.
 - [Clean](clean.md) — same isolation goal with stricter concentric rings around entities and use cases.
 - [Layered](layered.md) — simpler stacked alternative when you do not need swappable adapters.
+- [Test Isolation](../../principles/testing.md#74-test-isolation-principle) — ports make fakes trivial.
+- [Modular Monolith Orders](../../practice/modular-monolith-orders.md) — hexagonal boundaries inside one deployable.

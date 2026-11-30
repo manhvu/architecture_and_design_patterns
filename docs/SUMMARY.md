@@ -2,16 +2,14 @@
 
 - [Home](index.md)
 
-# Patterns
-
-## Templates
+# 1. Design Patterns
 
 - [Pattern Template](patterns/TEMPLATE.md)
 - [Depth Template](patterns/DEPTH-TEMPLATE.md)
 
 ## Creational
 
-- [Readme](patterns/creational/README.md)
+- [Overview](patterns/creational/README.md)
 - [Abstract Factory](patterns/creational/abstract-factory.md)
 - [Builder](patterns/creational/builder.md)
 - [Factory Method](patterns/creational/factory-method.md)
@@ -28,7 +26,7 @@
 
 ## Structural
 
-- [Readme](patterns/structural/README.md)
+- [Overview](patterns/structural/README.md)
 - [Adapter](patterns/structural/adapter.md)
 - [Bridge](patterns/structural/bridge.md)
 - [Composite](patterns/structural/composite.md)
@@ -49,7 +47,7 @@
 
 ## Behavioral
 
-- [Readme](patterns/behavioral/README.md)
+- [Overview](patterns/behavioral/README.md)
 - [Chain Of Responsibility](patterns/behavioral/chain-of-responsibility.md)
 - [Command](patterns/behavioral/command.md)
 - [Interpreter](patterns/behavioral/interpreter.md)
@@ -76,9 +74,9 @@
 - [Template Method](patterns/behavioral/depth/template-method.md)
 - [Visitor](patterns/behavioral/depth/visitor.md)
 
-# Architecture
+# 2. Architecture
 
-- [Readme](architecture/README.md)
+- [Overview](architecture/README.md)
 - [Template](architecture/TEMPLATE.md)
 
 ## Application
@@ -119,30 +117,35 @@
 - [Serverless](architecture/system/depth/serverless.md)
 - [Soa](architecture/system/depth/soa.md)
 
-# Guides
+# 3. Principles
 
-- [Contributing](guides/CONTRIBUTING.md)
-- [Github Pages](guides/github-pages.md)
-- [Principles](principles/README.md)
-  - [SOLID](principles/solid.md)
-  - [General Design](principles/general-design.md)
-  - [Architecture](principles/architecture.md)
-  - [Distributed Systems](principles/distributed-systems.md)
-  - [Performance](principles/performance.md)
-  - [Security](principles/security.md)
-  - [Testing](principles/testing.md)
-  - [API](principles/api.md)
-  - [Development](principles/development.md)
-  - [Functional](principles/functional.md)
-  - [BEAM/OTP](principles/beam-otp.md)
-- [Selection](guides/selection.md)
+- [Overview](principles/README.md)
+- [Entry Template](principles/TEMPLATE.md)
+- [SOLID](principles/solid.md)
+- [General Design](principles/general-design.md)
+- [Architecture](principles/architecture.md)
+- [Distributed Systems](principles/distributed-systems.md)
+- [Performance](principles/performance.md)
+- [Security](principles/security.md)
+- [Testing](principles/testing.md)
+- [API](principles/api.md)
+- [Development](principles/development.md)
+- [Functional](principles/functional.md)
+- [BEAM/OTP](principles/beam-otp.md)
 
-# Practice
+# 4. Practice
 
-- [Readme](practice/README.md)
+- [Overview](practice/README.md)
 - [Chat Router](practice/chat-router.md)
 - [Event Driven Payments](practice/event-driven-payments.md)
 - [Modular Monolith Orders](practice/modular-monolith-orders.md)
 - [Multi Tenant Saas](practice/multi-tenant-saas.md)
 - [Order Pipeline](practice/order-pipeline.md)
 - [Report Generator](practice/report-generator.md)
+
+# 5. Guides
+
+- [Selection Guide](guides/selection.md)
+- [Contributing](guides/CONTRIBUTING.md)
+- [Github Pages](guides/github-pages.md)
+- [Single-Source Mapping](content/MAPPING.md)

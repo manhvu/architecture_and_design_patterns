@@ -1,7 +1,8 @@
-# Pattern Page Template
+# Pattern Page Template (Shared Explanation Shape)
 
 Every file under `patterns/<category>/<pattern>.md` MUST follow this order.
 Do not copy prose or diagrams from reference sites — write from scratch.
+See `content/MAPPING.md` for single-source rules and `guides/selection.md` for the canonical chooser.
 
 ## Intent
 
@@ -50,6 +51,17 @@ Links to runnable code (same scenario, four languages):
 - `examples/rust/<pattern>/`
 
 Expected outcome: one line describing what running any of them prints or proves.
+
+## Anti-pattern / Failure Mode
+
+One misuse symptom plus one review signal. Full edge-case treatment lives in
+`depth/<pattern>.md` — link to it here when the misuse overlaps depth content.
+
+## Related
+
+Links to 2-4 neighbors: at least one same-pillar pattern and at least one
+cross-pillar link (architecture page, principle, or practice capstone) with one
+line on how they differ or combine.
 
 ## Exercise
 

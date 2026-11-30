@@ -1,5 +1,7 @@
 # Memento — Depth
 
+> Main page: [memento](../memento.md).
+
 ## Basic Recap
 
 Memento captures an object's state so it can be restored later without exposing

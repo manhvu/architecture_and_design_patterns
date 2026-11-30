@@ -4,6 +4,8 @@ File: `patterns/<category>/depth/<pattern>.md` (GoF) or `architecture/<track>/de
 
 Keep prose original. All pseudocode is illustrative, not runnable. Use the exact order below.
 
+> Back-link (first line under the title): `> Main page: [<pattern>](../<pattern>.md).` — depth pages are supplements, not replacements.
+
 ## Basic Recap
 
 3-5 sentences restating the pattern's intent and core roles in your own words.

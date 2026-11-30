@@ -62,8 +62,24 @@ slice AddReview:                   # a second slice, independent
 - Benefit: features stay cohesive and evolvable — changes land in one place and dead features delete cleanly.
 - Cost: some duplication across slices, and without discipline the shared kernel either starves or swells.
 
+## When to Use / When Not to Use
+
+Use when:
+- Features evolve independently and cross-layer changes dominate.
+
+Avoid when:
+- Shared domain rules must stay uniform across slices — add a shared kernel or switch to Layered.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Slices duplicating the same domain logic with drift.
+- Review signal: No shared contracts where consistency matters.
+- See [depth](depth/vertical-slice.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Layered](layered.md) — the technical-layer organization that slices replace; compare before choosing.
 - [Clean](clean.md) — can be combined per-slice (each slice with its own mini use case) when rules need rigor.
 - [Hexagonal](hexagonal.md) — slices can each expose their own ports if swappable infrastructure matters.
+- [Small Batch](../../principles/development.md#87-small-batch-principle) — slices ship independently.
+- [Multi-Tenant SaaS](../../practice/multi-tenant-saas.md) — slices isolate tenants.

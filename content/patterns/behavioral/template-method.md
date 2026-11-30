@@ -46,6 +46,18 @@ Avoid when:
 
 Expected outcome: CSV and PDF exports each print their shared steps with their own format stage.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A skeleton with every step overridable — subclasses can break the invariant.
+- Review signal: Deep template hierarchies where the fixed part keeps changing.
+- See [depth](depth/template-method.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Strategy](strategy.md) — subclass the step vs inject it.
+- [Report Generator](../../practice/report-generator.md) — template isolates report jobs across workers.
+- [Composition over Inheritance](../../principles/general-design.md#12-composition-over-inheritance) — prefer injection when the skeleton churns.
+
 ## Exercise
 
 Add an HTML exporter that varies only the format step. Then try adding one that also needs an extra "chart" step — note where the template resists and what you would change.

@@ -1,5 +1,7 @@
 # Decorator — Depth
 
+> Main page: [decorator](../decorator.md).
+
 ## Basic Recap
 
 Decorator adds behavior around an object while preserving the interface callers

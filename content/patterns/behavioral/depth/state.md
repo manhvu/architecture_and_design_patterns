@@ -1,5 +1,7 @@
 # State — Depth
 
+> Main page: [state](../state.md).
+
 ## Basic Recap
 
 State lets an object alter its behavior by delegating to an object representing

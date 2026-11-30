@@ -51,6 +51,18 @@ Avoid when:
 
 Expected outcome: two requests for the instance return the same identity and one write counter reaches 2.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A singleton as a global grab-bag for unrelated state.
+- Review signal: Tests that must reset global state between cases, or order-dependent suites.
+- See [depth](depth/singleton.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Factory Method](factory-method.md) — one shared owner vs one product kind per creator.
+- [Test Isolation](../../principles/testing.md#74-test-isolation-principle) — singletons fight isolation; prefer injection.
+- [Dependency Inversion](../../principles/solid.md#5-dependency-inversion-principle-dip) — depend on an abstraction, not the shared instance.
+
 ## Exercise
 
 Add a `reset` operation that clears the counter. Decide who may call it and document why it stays test-only.

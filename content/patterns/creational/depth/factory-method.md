@@ -1,5 +1,7 @@
 # Factory Method — Depth
 
+> Main page: [factory-method](../factory-method.md).
+
 ## Basic Recap
 
 Factory Method lets a creator defer construction of one collaborator to an

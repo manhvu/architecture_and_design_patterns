@@ -44,6 +44,18 @@ Avoid when:
 
 Expected outcome: a severity-2 ticket passes Level1 and is handled at Level2, printing two lines.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A chain where no handler claims the request and the drop is silent.
+- Review signal: Requests falling through with no observability on who saw them.
+- See [depth](depth/chain-of-responsibility.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Command](command.md) — pass along vs package as an object.
+- [Mediator](mediator.md) — chain vs hub routing.
+- [Complete Mediation](../../principles/security.md#65-complete-mediation) — check on every access in the chain.
+
 ## Exercise
 
 Add a severity-3 ticket that reaches the manager. Then add a severity-9 ticket and decide: should the tail print "unhandled", or should the manager handle anything? Document your choice.

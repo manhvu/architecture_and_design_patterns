@@ -10,7 +10,7 @@
 
 **Anti-pattern / failure mode.** "Not my code" attitude; leaving messes for later. Review signal: code quality only degrades over time.
 
-**Related.** Continuous Refactoring (#86), Small Batch (#87).
+**Related.** Continuous Refactoring (#86), Small Batch (#87), small slices ([Vertical Slice](../architecture/application/vertical-slice.md)).
 
 ## 86. Continuous Refactoring
 
@@ -22,7 +22,7 @@
 
 **Anti-pattern / failure mode.** Deferring all cleanup to a "refactor phase" that never happens. Review signal: large, scary refactoring PRs.
 
-**Related.** Boy Scout Rule (#85), Small Batch (#87).
+**Related.** Boy Scout Rule (#85), Small Batch (#87), template stability ([Template Method](../patterns/behavioral/template-method.md)).
 
 ## 87. Small Batch Principle
 
@@ -34,7 +34,7 @@
 
 **Anti-pattern / failure mode.** Long-lived branches with massive PRs. Review signal: reviews that take days and deployments that fail.
 
-**Related.** Feedback Loop (#88), Continuous Integration (#76).
+**Related.** Feedback Loop (#88), Continuous Integration (#76), one-deployable flow ([Modular Monolith](../architecture/system/modular-monolith.md)).
 
 ## 88. Feedback Loop Principle
 
@@ -46,7 +46,7 @@
 
 **Anti-pattern / failure mode.** Waiting days for CI or review. Review signal: developers context-switch away before feedback arrives.
 
-**Related.** Small Batch (#87), Automation First (#89).
+**Related.** Small Batch (#87), Automation First (#89), observable broadcasts ([Observer](../patterns/behavioral/observer.md)).
 
 ## 89. Automation First
 
@@ -58,7 +58,7 @@
 
 **Anti-pattern / failure mode.** Manual deployment checklists and hand-run migrations. Review signal: "it works on my machine" deployments.
 
-**Related.** Feedback Loop (#88), Continuous Integration (#76).
+**Related.** Feedback Loop (#88), Continuous Integration (#76), repeatable pipelines ([Builder](../patterns/creational/builder.md)).
 
 ## 90. Single Source of Truth (SSOT)
 
@@ -70,7 +70,7 @@
 
 **Anti-pattern / failure mode.** Duplicated configuration or data across services that drift. Review signal: "which value is correct?" debates.
 
-**Related.** DRY (#6), Event Sourcing (#51).
+**Related.** DRY (#6), Event Sourcing (#51), canonical store ([CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md)).
 
 ## 91. You Build It, You Run It
 
@@ -82,7 +82,7 @@
 
 **Anti-pattern / failure mode.** Handing off to a separate ops team with no shared ownership. Review signal: production issues bounce between teams.
 
-**Related.** Feedback Loop (#88), Evolutionary Architecture (#92).
+**Related.** Feedback Loop (#88), Evolutionary Architecture (#92), owned single writer ([Single Writer](#46)).
 
 ## 92. Evolutionary Architecture
 

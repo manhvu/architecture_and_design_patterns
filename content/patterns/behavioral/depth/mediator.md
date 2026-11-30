@@ -1,5 +1,7 @@
 # Mediator — Depth
 
+> Main page: [mediator](../mediator.md).
+
 ## Basic Recap
 
 Mediator centralizes interactions among a set of colleagues so they communicate

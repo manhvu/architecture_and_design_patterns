@@ -1,5 +1,7 @@
 # Facade — Depth
 
+> Main page: [facade](../facade.md).
+
 ## Basic Recap
 
 Facade offers a focused entry point to a set of subsystem operations. It captures

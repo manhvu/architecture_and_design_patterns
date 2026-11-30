@@ -1,5 +1,7 @@
 # Onion Architecture — Depth
 
+> Main page: [onion](../onion.md).
+
 ## Basic Recap
 
 Onion architecture wraps a dependency-free domain model in domain services, application services, and infrastructure. Inner rings define policies and required abstractions; outer rings supply technical implementations. This keeps entities and value objects meaningful even when delivery or persistence technology changes. The rings are a dependency rule, not a requirement to create arbitrary projects for every concept.

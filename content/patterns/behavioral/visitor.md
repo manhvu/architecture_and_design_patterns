@@ -46,6 +46,18 @@ Avoid when:
 
 Expected outcome: an area visitor prices a circle and a square, then an export visitor reports both shapes.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A visitor over an unstable element set — every new element breaks all visitors.
+- Review signal: Visitors that need private element internals to work.
+- See [depth](depth/visitor.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Iterator](iterator.md) — add operations vs walk storage.
+- [Composite](../structural/composite.md) — operate over stable trees.
+- [Open/Closed](../../principles/solid.md#2-openclosed-principle-ocp) — new operations without editing elements.
+
 ## Exercise
 
 Add a triangle element — update every visitor and note the ripple. Then add a perimeter visitor touching no element files, and compare the two change shapes.

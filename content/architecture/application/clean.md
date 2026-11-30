@@ -58,8 +58,25 @@ outer InterfaceAdapters:
 - Benefit: business rules are fully decoupled from delivery and persistence, so frameworks become replaceable details.
 - Cost: the most ceremony of the ring family — four layers of mapping for even small features.
 
+## When to Use / When Not to Use
+
+Use when:
+- Long-lived product where frameworks and databases will be replaced.
+- Teams needing shared vocabulary of entities and use cases with fast in-memory tests.
+
+Avoid when:
+- Small CRUD app where four rings add ceremony without benefit.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Use cases referencing framework types directly.
+- Review signal: Cannot run business tests without booting the framework.
+- See [depth](depth/clean.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Onion](onion.md) — same inward-pointing rings, centered on the domain model rather than entities plus use cases.
 - [Hexagonal](hexagonal.md) — same isolation through interfaces, framed as ports and adapters instead of rings.
 - [Vertical Slice](vertical-slice.md) — alternative that cuts across rings to keep one feature's code together.
+- [Dependency Rule](../../principles/architecture.md#22-dependency-rule) — the strict form of the rule.
+- [Modular Monolith Orders](../../practice/modular-monolith-orders.md) — clean inside module boundaries.

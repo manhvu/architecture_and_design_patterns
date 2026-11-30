@@ -180,7 +180,9 @@
 
 **Related.** Bounded Resource (#58), Graceful Degradation (#50).
 
-## 49. Fault Isolation Principle
+## 49. Fault Isolation Principle (Distributed Services)
+
+> Distributed-services scope — for process supervision see [Fault Isolation (BEAM supervision)](beam-otp.md#102-fault-isolation-beamotp-supervision).
 
 **Definition.** Prevent failures in one component from propagating to others; contain errors within well-defined boundaries.
 
@@ -206,6 +208,8 @@
 
 ## 51. Event Sourcing Principle
 
+> Canonical treatment: [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md). This entry is a summary — see the canonical page for log design, projections, and trade-offs.
+
 **Definition.** Store state changes as an append-only sequence of events; derive current state by replaying events.
 
 **Rationale.** An event log provides a complete audit trail and lets you rebuild state, replay history, or create new projections. It shifts storage from "current state" to "what happened."
@@ -214,9 +218,11 @@
 
 **Anti-pattern / failure mode.** Mutating state in place with no history; or storing events without a clear schema/evolution plan. Review signal: inability to answer "how did we get here?"
 
-**Related.** CQRS (#52), Single Source of Truth (#90).
+**Related.** CQRS (#52), Single Source of Truth (#90), canonical [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md).
 
 ## 52. CQRS (Command Query Responsibility Segregation)
+
+> Canonical treatment: [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md). This entry is a summary — see the canonical page for read/write separation and when to combine with Event Sourcing.
 
 **Definition.** Separate write and read models; optimize each side independently for its workload.
 
@@ -226,4 +232,4 @@
 
 **Anti-pattern / failure mode.** Applying CQRS to simple CRUD where one model suffices, adding complexity without benefit. Review signal: duplicated models with no performance or scaling need.
 
-**Related.** Event Sourcing (#51), Separation of Concerns (#9).
+**Related.** Event Sourcing (#51), Separation of Concerns (#9), canonical [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md).

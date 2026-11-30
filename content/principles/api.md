@@ -10,9 +10,11 @@
 
 **Anti-pattern / failure mode.** Accepting anything and producing inconsistent output; "liberal acceptance" leading to injection or parsing bugs. Review signal: security issues from over-permissive parsing.
 
-**Related.** Principle of Least Surprise (#79), API Consistency (#82).
+**Related.** Principle of Least Surprise (#79), API Consistency (#82), tolerant readers ([Adapter](../patterns/structural/adapter.md)).
 
 ## 79. Principle of Least Surprise
+
+> API-surface scope — the API counterpart of [Least Astonishment (#10)](general-design.md#10-principle-of-least-astonishment-pola).
 
 **Definition.** API behavior should be predictable; design interfaces that match caller expectations.
 
@@ -22,7 +24,7 @@
 
 **Anti-pattern / failure mode.** Methods whose names imply one thing but do another; inconsistent return types. Review signal: callers wrap calls in defensive checks.
 
-**Related.** Postel's Law (#78), API Consistency (#82).
+**Related.** Postel's Law (#78), API Consistency (#82), predictable contracts ([Facade](../patterns/structural/facade.md)).
 
 ## 80. Backward Compatibility
 
@@ -34,7 +36,7 @@
 
 **Anti-pattern / failure mode.** Removing or renaming fields in a minor release; changing semantics without version bump. Review signal: client breakage on upgrade.
 
-**Related.** Semantic Versioning (#81), API Consistency (#82).
+**Related.** Semantic Versioning (#81), API Consistency (#82), matching families ([Abstract Factory](../patterns/creational/abstract-factory.md)).
 
 ## 81. Semantic Versioning (SemVer)
 
@@ -46,7 +48,7 @@
 
 **Anti-pattern / failure mode.** Breaking changes in patch releases; version numbers that don't reflect impact. Review signal: consumers cannot predict upgrade risk.
 
-**Related.** Backward Compatibility (#80), API Consistency (#82).
+**Related.** Backward Compatibility (#80), API Consistency (#82), stable contracts ([Stable Abstractions](#31)).
 
 ## 82. API Consistency Principle
 
@@ -58,7 +60,7 @@
 
 **Anti-pattern / failure mode.** Mixed naming conventions, inconsistent pagination, varied error shapes. Review signal: separate documentation per endpoint for basics.
 
-**Related.** Principle of Least Surprise (#79), Convention over Configuration (#20).
+**Related.** Principle of Least Surprise (#79), Convention over Configuration (#20), uniform entry points ([Facade](../patterns/structural/facade.md)).
 
 ## 83. Statelessness Principle
 
@@ -70,7 +72,7 @@
 
 **Anti-pattern / failure mode.** Server-side session state that must be replicated or sticky-routed. Review signal: scaling requires session affinity.
 
-**Related.** Self-Describing Messages (#84), Location Transparency (#107).
+**Related.** Self-Describing Messages (#84), Location Transparency (#107), decoupled events ([Event-Driven](../architecture/system/event-driven.md)).
 
 ## 84. Self-Describing Messages
 

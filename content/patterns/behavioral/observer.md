@@ -44,6 +44,18 @@ Avoid when:
 
 Expected outcome: one order-status change notifies both the email and SMS channels.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Broadcasts where every follower mutates shared state during notification.
+- Review signal: Update storms from cascaded notifications with no ordering guarantees.
+- See [depth](depth/observer.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Mediator](mediator.md) — broadcasts vs hub routing.
+- [Event-Driven](../../architecture/system/event-driven.md) — in-process broadcast vs broker-decoupled services.
+- [Backpressure](../../principles/distributed-systems.md#48-backpressure-principle) — bound fan-out under load.
+
 ## Exercise
 
 Add a push notifier, then unsubscribe SMS and re-broadcast. Confirm only email and push react, with no edit to the order's broadcast logic.

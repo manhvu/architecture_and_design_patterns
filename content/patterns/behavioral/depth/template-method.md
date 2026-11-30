@@ -1,5 +1,7 @@
 # Template Method — Depth
 
+> Main page: [template-method](../template-method.md).
+
 ## Basic Recap
 
 Template Method defines the skeleton of an algorithm in a base operation and

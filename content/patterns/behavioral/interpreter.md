@@ -48,6 +48,18 @@ Avoid when:
 
 Expected outcome: evaluating "3 + x" with x = 4 prints 7.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: A full language where a data table or existing parser would do.
+- Review signal: Grammar changes forcing edits across every expression class.
+- See [depth](depth/interpreter.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Visitor](visitor.md) — evaluate a tiny language vs add operations over a structure.
+- [Composite](../structural/composite.md) — expression trees are composites.
+- [KISS](../../principles/general-design.md#7-kiss-keep-it-simple-stupid) — prefer the smallest language that works.
+
 ## Exercise
 
 Add a Subtract expression and evaluate "10 - x" with x = 4. Then add Multiply and check "3 + x * 2" — decide whether your parser handles precedence or evaluates left to right, and document it.

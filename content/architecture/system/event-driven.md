@@ -59,8 +59,25 @@ consumer notifications:
 - Cost: eventual consistency and observability gaps — tracing a single user request across topics, retries, and replays is harder than following one call chain.
 - Cost: broker operations — schema registry, partition sizing, retention, dead-letter handling, and replay tooling become permanent upkeep.
 
+## When to Use / When Not to Use
+
+Use when:
+- Reactions across services with temporal decoupling via a broker.
+
+Avoid when:
+- Request/response with strong consistency needs — prefer direct calls or CQRS reads.
+
+## Anti-pattern / Failure Mode
+
+- Misuse: Assuming broker delivery equals exactly-once processing without idempotent consumers.
+- Review signal: Unordered consumers depending on global event order.
+- See [depth](depth/event-driven.md) for failure walkthrough and edge cases.
+
 ## Related Patterns
 
 - [Microservices](microservices.md) — services frequently use events as their decoupling mechanism.
 - [CQRS + Event Sourcing](cqrs-event-sourcing.md) — differs by centering on a persistent event log plus separate read/write models, not just broker delivery.
 - [Serverless](serverless.md) — functions pair naturally with events as triggers that scale to zero between bursts.
+- [CQRS & Event Sourcing](cqrs-event-sourcing.md) — broker reactions vs log-as-truth.
+- [Observer](../../patterns/behavioral/observer.md) — in-process precursor.
+- [Idempotency](../../principles/distributed-systems.md#38-idempotency-principle) — retries are safe only with idempotent consumers.

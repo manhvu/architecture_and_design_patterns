@@ -52,6 +52,18 @@ Links to runnable code (same scenario, four languages):
 
 Expected outcome: the plain coffee prints at $2 and the milk-plus-sugar drink prints at $3.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: Stacking decorators until no one knows the effective behavior.
+- Review signal: Order-dependent decorator stacks with surprising interactions.
+- See [depth](depth/decorator.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Composite](composite.md) — wrappers vs trees.
+- [Proxy](proxy.md) — add duties vs control access to the same interface.
+- [Open/Closed](../../principles/solid.md#2-openclosed-principle-ocp) — extend behavior without editing the component.
+
 ## Exercise
 
 Add a whipped-cream decorator costing $2. A black coffee with cream must print $4, and stacking cream twice must print $6, with no edits to existing add-ons.

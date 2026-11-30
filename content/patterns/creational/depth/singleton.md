@@ -1,5 +1,7 @@
 # Singleton — Depth
 
+> Main page: [singleton](../singleton.md).
+
 ## Basic Recap
 
 Singleton guarantees that one instance of a type exists within a defined scope

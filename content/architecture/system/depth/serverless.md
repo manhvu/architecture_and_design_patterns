@@ -1,5 +1,7 @@
 # Serverless — Depth
 
+> Main page: [serverless](../serverless.md).
+
 ## Basic Recap
 
 Serverless systems run stateless code in provider-managed execution environments triggered by requests, events, or schedules. Durable state belongs in managed databases, queues, and object stores rather than function memory. Capacity can scale with demand and fall to zero, while billing follows consumption. The model reduces server operations but introduces provider limits, cold starts, and distributed configuration.

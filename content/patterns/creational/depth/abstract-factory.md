@@ -1,5 +1,7 @@
 # Abstract Factory — Depth
 
+> Main page: [abstract-factory](../abstract-factory.md).
+
 ## Basic Recap
 
 Abstract Factory creates a compatible family of products without exposing their

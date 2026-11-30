@@ -1,5 +1,7 @@
 # Chain of Responsibility — Depth
 
+> Main page: [chain-of-responsibility](../chain-of-responsibility.md).
+
 ## Basic Recap
 
 Chain of Responsibility passes a request along a sequence of handlers, allowing

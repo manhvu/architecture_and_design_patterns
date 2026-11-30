@@ -1,5 +1,7 @@
 # MVC / MVVM / MVP — Depth
 
+> Main page: [mvc-mvvm-mvp](../mvc-mvvm-mvp.md).
+
 ## Basic Recap
 
 MVC, MVP, and MVVM separate rendering, user intent, presentation decisions, and domain state in different ways. MVC controllers mediate input, MVP presenters drive a passive view through an interface, and MVVM exposes observable state for declarative binding. None of these variants gives a view permission to own business policy or direct persistence. The best choice usually follows the platform's rendering and binding model.

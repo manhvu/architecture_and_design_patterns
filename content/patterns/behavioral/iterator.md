@@ -46,6 +46,18 @@ Avoid when:
 
 Expected outcome: the three playlist songs print in order without the client touching the raw list.
 
+## Anti-pattern / Failure Mode
+
+- Misuse: An iterator that exposes the storage it was meant to hide.
+- Review signal: Callers depending on iteration order that was never promised.
+- See [depth](depth/iterator.md) for edge cases and failure walkthrough.
+
+## Related
+
+- [Composite](../structural/composite.md) — walk trees uniformly.
+- [Observer](observer.md) — pull iteration vs push broadcasts.
+- [Information Hiding](../../principles/general-design.md#14-information-hiding-principle) — the principle behind the curtain.
+
 ## Exercise
 
 Add a shuffle iterator that visits the same three songs in a different fixed order. The player code must work unchanged with either iterator.

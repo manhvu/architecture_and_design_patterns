@@ -1,5 +1,7 @@
 # Modular Monolith — Depth
 
+> Main page: [modular-monolith](../modular-monolith.md).
+
 ## Basic Recap
 
 A modular monolith keeps one process and deployment while assigning business capabilities to modules with explicit public APIs. Each module owns its data and hides internal implementation from other modules. The approach supports parallel development without introducing network failures between every capability. Its benefits depend on automated boundary enforcement, not folder names alone.
