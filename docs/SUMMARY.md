@@ -123,6 +123,18 @@
 
 - [Contributing](guides/CONTRIBUTING.md)
 - [Github Pages](guides/github-pages.md)
+- [Principles](principles/README.md)
+  - [SOLID](principles/solid.md)
+  - [General Design](principles/general-design.md)
+  - [Architecture](principles/architecture.md)
+  - [Distributed Systems](principles/distributed-systems.md)
+  - [Performance](principles/performance.md)
+  - [Security](principles/security.md)
+  - [Testing](principles/testing.md)
+  - [API](principles/api.md)
+  - [Development](principles/development.md)
+  - [Functional](principles/functional.md)
+  - [BEAM/OTP](principles/beam-otp.md)
 - [Selection](guides/selection.md)
 
 # Practice

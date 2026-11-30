@@ -6,12 +6,14 @@ Original study notes and runnable examples for all 23 GoF patterns in Elixir, Da
 
 ## Layout
 
-- `patterns/` — per-pattern study pages grouped by category.
+- `content/` — all study content, grouped below:
+  - `content/patterns/` — per-pattern study pages grouped by category.
+  - `content/architecture/` — architecture patterns tutorial: application vs system tracks.
+  - `content/principles/` — [engineering principles index](content/principles/README.md) (110 principles across 11 categories).
+  - `content/practice/` — [capstone exercises](content/practice/README.md) combining multiple patterns.
 - `examples/elixir|dart|go|rust/<pattern>/` — one runnable scenario per pattern per language.
 - `guides/` — [selection guide](guides/selection.md), [contributing](guides/CONTRIBUTING.md), [github pages](guides/github-pages.md).
-- `architecture/` — [architecture patterns tutorial](architecture/README.md): application vs system tracks.
-- `patterns/*/depth/` and `architecture/*/depth/` — per-pattern depth layer (basic → complex → anti-pattern / failure modes).
-- `practice/` — [capstone exercises](practice/README.md) combining multiple patterns.
+- `content/patterns/*/depth/` and `content/architecture/*/depth/` — per-pattern depth layer (basic → complex → anti-pattern / failure modes).
 
 ## Creational (5)
 
