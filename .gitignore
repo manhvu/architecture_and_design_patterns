@@ -1,0 +1,36 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.iml
+
+# Rust
+examples/rust/*/target/
+examples/rust/*/Cargo.lock
+
+# Go
+examples/go/*/go.sum
+*.exe
+*.test
+
+# Dart
+examples/dart/*/.dart_tool/
+examples/dart/*/pubspec.lock
+examples/dart/*/build/
+
+# Elixir
+examples/elixir/*/_build/
+examples/elixir/*/deps/
+examples/elixir/*/*.beam
+examples/elixir/*/erl_crash.dump
+
+# Misc
+.env
+.env.*
+*.log
+tmp/
+.cache/
