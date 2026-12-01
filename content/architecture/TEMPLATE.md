@@ -63,6 +63,14 @@ section for the explicit avoid-when cases plus scaling limits.)
 One misuse symptom plus one review signal, followed by the expanded failure-mode
 and trade-off guidance formerly kept in the depth page.
 
+Optional extensions used consistently across pages (keep order when present):
+
+- `## Comparison` — only for multi-variant pages (e.g. MVC / MVVM / MVP),
+  placed after Trade-offs to contrast variants before When to Use.
+- `## Failure Modes / Trade-offs` — expanded failure catalog after Anti-pattern,
+  ending with an optional `### Constraint-based use / avoid` table for
+  conditional guidance.
+
 ## Related Patterns
 
 Links to 1-3 neighboring architecture patterns plus at least one cross-pillar

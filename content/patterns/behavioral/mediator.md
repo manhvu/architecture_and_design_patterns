@@ -87,6 +87,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/mediator/`
 - `examples/dart/mediator/`
 - `examples/go/mediator/`

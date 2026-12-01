@@ -46,7 +46,7 @@ results into a consistent decision about what still needs attention.
 
 **Edge cases**
 
-- **Partial failure:** Subscriptions may be cancelled before the ledger rejects
+- **Partial failure:** Subscriptions may be canceled before the ledger rejects
   closure; the result must record completed work and required compensation rather
   than pretending the whole operation rolled back.
 - **Retries:** A repeated request should use the same closure key so session

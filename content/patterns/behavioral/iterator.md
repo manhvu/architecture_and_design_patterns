@@ -93,6 +93,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/iterator/`
 - `examples/dart/iterator/`
 - `examples/go/iterator/`

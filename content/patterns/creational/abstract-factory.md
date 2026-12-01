@@ -93,6 +93,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/abstract-factory/`
 - `examples/dart/abstract-factory/`
 - `examples/go/abstract-factory/`
@@ -119,6 +121,7 @@ Expected outcome: rendering light then dark prints a matched button + checkbox l
 
 - [Factory Method](factory-method.md) — one kind vs a family.
 - [Builder](builder.md) — family selection vs step-by-step assembly.
+- [Dependency Inversion](../../principles/solid.md#5-dependency-inversion-principle-dip) — depend on the family abstraction, not concrete products.
 
 ## Exercise
 

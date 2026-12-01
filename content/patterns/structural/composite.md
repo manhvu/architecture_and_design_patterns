@@ -53,7 +53,7 @@ the scheduler's perspective.
   mistaken for ordinary parent-child containment.
 - **Concurrency:** Parallel groups need bounded fan-out and cancellation that
   reaches running descendants without corrupting the shared result reducer.
-- **Partial failure:** A group with cancelled, failed, and successful children
+- **Partial failure:** A group with canceled, failed, and successful children
   must preserve each outcome instead of returning an ambiguous single failure.
 
 Traversal needs a visited set if the configuration format permits reused nodes;
@@ -120,6 +120,7 @@ Expected outcome: listing the tree contents and printing the total size of 350 K
 - [Decorator](decorator.md) — uniform trees vs combinable wrappers.
 - [Iterator](../behavioral/iterator.md) — walk the tree without exposing storage.
 - [Visitor](../behavioral/visitor.md) — add operations over the structure without editing it.
+- [Composition over Inheritance](../../principles/general-design.md#12-composition-over-inheritance) — build behavior by composing parts in a tree rather than inheriting variants.
 
 ## Exercise
 

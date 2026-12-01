@@ -92,6 +92,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/factory-method/`
 - `examples/dart/factory-method/`
 - `examples/go/factory-method/`

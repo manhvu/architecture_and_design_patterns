@@ -96,6 +96,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/prototype/`
 - `examples/dart/prototype/`
 - `examples/go/prototype/`
@@ -122,6 +124,7 @@ Expected outcome: cloning a base goblin twice prints base plus two tweaked copie
 - [Builder](builder.md) — build fresh vs clone then tweak.
 - [Flyweight](../structural/flyweight.md) — share repeatable state vs copy a tuned example.
 - [Memento](../behavioral/memento.md) — snapshot for restore vs clone for reuse.
+- [Composition over Inheritance](../../principles/general-design.md#12-composition-over-inheritance) — prefer cloning a configured exemplar over extending a class hierarchy.
 
 ## Exercise
 

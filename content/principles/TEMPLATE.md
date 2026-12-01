@@ -8,7 +8,7 @@ clarify. See `content/MAPPING.md` for single-source rules.
 
 > Scope note (one line, only when the name overlaps another entry or pillar):
 > state the scope and link the counterpart — e.g. distributed-services vs BEAM
-> supervision, or "canonical treatment: [architecture page](...)".
+> supervision, or "canonical treatment: [Hexagonal architecture](../architecture/application/hexagonal.md)".
 
 **Definition.** One or two sentences: the rule in your own words.
 

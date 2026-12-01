@@ -92,6 +92,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/builder/`
 - `examples/dart/builder/`
 - `examples/go/builder/`

@@ -85,6 +85,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/chain-of-responsibility/`
 - `examples/dart/chain-of-responsibility/`
 - `examples/go/chain-of-responsibility/`

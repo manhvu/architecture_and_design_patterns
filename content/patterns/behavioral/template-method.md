@@ -90,6 +90,8 @@ Avoid when:
 
 ## Examples
 
+Links to runnable code (same scenario, four languages):
+
 - `examples/elixir/template-method/`
 - `examples/dart/template-method/`
 - `examples/go/template-method/`

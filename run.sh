@@ -16,10 +16,10 @@ case "$LANG" in
   go)     cd "$ROOT/examples/go/$PATTERN" && go run main.go ;;
   rust)   cd "$ROOT/examples/rust/$PATTERN" && cargo run --quiet ;;
   all)
-    for p in "$ROOT"/examples/elixir/*; do echo "=== elixir/$(basename "$p") ==="; (cd "$p" && elixir main.exs) >/dev/null && echo OK || echo "FAIL"; done
-    for p in "$ROOT"/examples/dart/*; do echo "=== dart/$(basename "$p") ==="; (cd "$p" && dart main.dart) >/dev/null && echo OK || echo "FAIL"; done
-    for p in "$ROOT"/examples/go/*; do echo "=== go/$(basename "$p") ==="; (cd "$p" && go run main.go) >/dev/null && echo OK || echo "FAIL"; done
-    for p in "$ROOT"/examples/rust/*; do echo "=== rust/$(basename "$p") ==="; (cd "$p" && cargo run --quiet) >/dev/null && echo OK || echo "FAIL"; done
+    for p in "$ROOT"/examples/elixir/*; do [ -d "$p" ] || continue; echo "=== elixir/$(basename "$p") ==="; (cd "$p" && elixir main.exs) >/dev/null && echo OK || echo "FAIL"; done
+    for p in "$ROOT"/examples/dart/*; do [ -d "$p" ] || continue; echo "=== dart/$(basename "$p") ==="; (cd "$p" && dart main.dart) >/dev/null && echo OK || echo "FAIL"; done
+    for p in "$ROOT"/examples/go/*; do [ -d "$p" ] || continue; echo "=== go/$(basename "$p") ==="; (cd "$p" && go run main.go) >/dev/null && echo OK || echo "FAIL"; done
+    for p in "$ROOT"/examples/rust/*; do [ -d "$p" ] || continue; echo "=== rust/$(basename "$p") ==="; (cd "$p" && cargo run --quiet) >/dev/null && echo OK || echo "FAIL"; done
     ;;
   *) echo "Usage: $0 {elixir|dart|go|rust|all} <pattern>"; exit 1 ;;
 esac
