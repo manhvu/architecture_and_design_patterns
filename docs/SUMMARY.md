@@ -97,3 +97,7 @@
 - [Contributing](guides/CONTRIBUTING.md)
 - [Github Pages](guides/github-pages.md)
 - [Single-Source Mapping](content/MAPPING.md)
+
+# 6. Examples
+
+- [Example Gallery](examples/gallery.md)

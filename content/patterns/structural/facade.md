@@ -96,8 +96,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/facade/`
 - `examples/rust/facade/`
 
-Expected outcome: one `start_movie` call prints the dim, lower, and play steps in order.
+Expected outcome: 5 lines — closure completed, retry reuse, repeated closure, blocked partial failure, stale version rejection.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#facade).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A facade that grows every subsystem method — a new god object.

@@ -99,8 +99,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/factory-method/`
 - `examples/rust/factory-method/`
 
-Expected outcome: sending via email then SMS prints two lines naming each channel.
+Expected outcome: 16 lines covering concurrency, two tenant-A batches, retry reuse of import key, a partial failure, and a tenant-B batch.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#factory-method).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Hiding every `new` behind a creator hierarchy even when construction has no surrounding flow.

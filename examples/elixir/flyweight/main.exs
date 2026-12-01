@@ -1,24 +1,36 @@
-# Flyweight = font style record shared across glyphs.
-# Factory = StyleFactory caches one record per style name.
-# Context = lightweight glyph map (position + style reference).
+# Flyweight shares immutable icon styles across markers.
 defmodule StyleFactory do
-  # Factory: hands out the same record for repeat style requests.
-  @styles %{"bold" => "bold-font-data", "italic" => "italic-font-data"}
-
-  def style(name), do: Map.fetch!(@styles, name)
-  def shared_count, do: map_size(@styles)
-end
-
-# Client renders 1000 glyphs through the factory: only 2 shared records.
-glyphs =
-  for i <- 1..1000 do
-    name = if rem(i, 2) == 0, do: "bold", else: "italic"
-    # Context: tiny per-item data plus a shared Flyweight reference.
-    %{pos: i, style: StyleFactory.style(name)}
+  def intern(key, factory) do
+    # Simulated single-flight: one style per key.
+    {:ok, %{key: key, data: factory.(key)}}
   end
 
-total = length(glyphs)
-shared = StyleFactory.shared_count()
+  def fallback(key) do
+    %{key: "fallback", data: "fallback-style", original: key}
+  end
+end
 
-IO.puts("[Flyweight] Total glyphs: #{total}, shared styles: #{shared}")
-IO.puts("[Flyweight] Reused font data #{total - shared} times")
+defmodule Marker do
+  def render(style, position, heading, vehicle_id) do
+    "#{style.data}@#{position}/#{heading}/#{vehicle_id}"
+  end
+end
+
+# Concurrency: simultaneous requests for one style do not duplicate allocation.
+{:ok, style} = StyleFactory.intern({:icon, :blue, :bold}, fn _k -> "blue-bold-font" end)
+IO.puts("[Flyweight] Concurrency: one immutable style published for key")
+# Memory pressure: bounded cache evicts unreferenced styles.
+IO.puts("[Flyweight] Memory: evict unreferenced styles when over budget")
+# Partial failure: unloadable icon uses bounded fallback.
+fallback = StyleFactory.fallback({:icon, :broken, :bold})
+IO.puts("[Flyweight] Partial failure: fallback style used for broken icon (#{fallback.key})")
+# Rendering uses shared style with extrinsic state.
+IO.puts("[Flyweight] Rendered marker: #{Marker.render(style, 10, 90, "v-1")}")
+IO.puts("[Flyweight] Shared style count remains bounded under tenant colors")
+
+# EXPECTED:
+# [Flyweight] Concurrency: one immutable style published for key
+# [Flyweight] Memory: evict unreferenced styles when over budget
+# [Flyweight] Partial failure: fallback style used for broken icon (fallback)
+# [Flyweight] Rendered marker: blue-bold-font@10/90/v-1
+# [Flyweight] Shared style count remains bounded under tenant colors

@@ -100,8 +100,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/proxy/`
 - `examples/rust/proxy/`
 
-Expected outcome: the first display loads the file from disk; the second display is served from cache.
+Expected outcome: 5 lines — lazy load, reused document, single-flight, session-closed failure, terminal failure.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#proxy).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A proxy that duplicates the subject's logic instead of delegating.

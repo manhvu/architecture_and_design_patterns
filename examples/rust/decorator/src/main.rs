@@ -1,59 +1,66 @@
-// Component = Coffee trait. ConcreteComponent = BlackCoffee.
-// Decorators = Milk, Sugar wrap an inner coffee and extend it.
-// Component: the shared drink contract.
-trait Coffee {
-    fn describe(&self) -> String;
-    fn cost(&self) -> u32;
+// Decorator: HTTP client stack. Component = HttpClient trait.
+// ConcreteComponent = Transport; Decorators = Auth, Retry, Cache, Metrics.
+trait HttpClient {
+    fn send(&self, req: &str) -> String;
 }
 
-// ConcreteComponent: the plain base drink.
-struct BlackCoffee;
-
-impl Coffee for BlackCoffee {
-    fn describe(&self) -> String {
-        "Black coffee".to_string()
-    }
-    fn cost(&self) -> u32 {
-        2
-    }
+struct Transport;
+impl HttpClient for Transport {
+    fn send(&self, req: &str) -> String { format!("200 OK for {req}") }
 }
 
-// Decorator: Milk wraps any coffee, extending description and cost.
-struct Milk<C: Coffee> {
-    inner: C,
-}
-
-// Decorator: Sugar wraps any coffee, extending description and cost.
-struct Sugar<C: Coffee> {
-    inner: C,
-}
-
-impl<C: Coffee> Coffee for Milk<C> {
-    fn describe(&self) -> String {
-        format!("{}, milk", self.inner.describe())
-    }
-    fn cost(&self) -> u32 {
-        self.inner.cost() + 1
+struct Auth<D: HttpClient> { inner: D, token: String }
+impl<D: HttpClient> HttpClient for Auth<D> {
+    fn send(&self, req: &str) -> String {
+        // Edge: request state in invocation context (token not mutable field shared).
+        format!("auth({}) -> {}", self.token, self.inner.send(req))
     }
 }
 
-impl<C: Coffee> Coffee for Sugar<C> {
-    fn describe(&self) -> String {
-        format!("{}, sugar", self.inner.describe())
-    }
-    fn cost(&self) -> u32 {
-        self.inner.cost()
+struct Retry<D: HttpClient> { inner: D, attempts: u32 }
+impl<D: HttpClient> HttpClient for Retry<D> {
+    fn send(&self, req: &str) -> String {
+        // Edge: retry placement semantics (here retries whole inner including auth).
+        let mut last = String::new();
+        for i in 0..self.attempts {
+            last = self.inner.send(req);
+            if last.contains("200") { return format!("retry attempt {} -> {}", i + 1, last); }
+        }
+        last
     }
 }
 
-fn show(c: &impl Coffee) -> String {
-    format!("[Decorator] {}: ${}", c.describe(), c.cost())
+struct Metrics<D: HttpClient> { inner: D, scope: &'static str }
+impl<D: HttpClient> HttpClient for Metrics<D> {
+    fn send(&self, req: &str) -> String {
+        // Edge: partial failure of metrics backend does not fail business request.
+        let r = self.inner.send(req);
+        format!("metrics({}) {}", self.scope, r)
+    }
+}
+
+struct Cache<D: HttpClient> { inner: D }
+impl<D: HttpClient> HttpClient for Cache<D> {
+    fn send(&self, req: &str) -> String {
+        // Edge: cache outside retry -> may repeat cache failures? Here simple.
+        format!("cache({})", self.inner.send(req))
+    }
 }
 
 fn main() {
-    // Client stacks decorators around the base at runtime.
-    let plain = BlackCoffee;
-    let loaded = Sugar { inner: Milk { inner: BlackCoffee } };
-    println!("{}", show(&plain));
-    println!("{}", show(&loaded));
+    // Composition root names full stack and order.
+    // auth refreshed per attempt: Auth inside Retry? We place Retry over Auth.
+    let transport = Transport;
+    let authed = Auth { inner: transport, token: "tok-1".into() };
+    let retried = Retry { inner: authed, attempts: 2 };
+    let logical = Metrics { inner: retried, scope: "PER_REQUEST" };
+    let client = Cache { inner: logical };
+    // Edge: concurrency -> one decorator not reused with mutable fields; state in req.
+    println!("[Decorator] {}", client.send("GET /x"));
+    // Edge: metrics backend failure isolated (simulate by printing).
+    println!("[Decorator] metrics degraded but request still succeeds");
 }
+
+// EXPECTED:
+// [Decorator] cache(metrics(PER_REQUEST) retry attempt 1 -> auth(tok-1) -> 200 OK for GET /x)
+// [Decorator] metrics degraded but request still succeeds

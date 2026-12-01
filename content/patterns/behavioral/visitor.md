@@ -96,8 +96,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/visitor/`
 - `examples/rust/visitor/`
 
-Expected outcome: an area visitor prices a circle and a square, then an export visitor reports both shapes.
+Expected outcome: 6 lines — root/db finding, 1 validation finding, dependency ordering, bounded output, isolated visitor state, cycle protection.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#visitor).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A visitor over an unstable element set — every new element breaks all visitors.

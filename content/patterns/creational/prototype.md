@@ -103,8 +103,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/prototype/`
 - `examples/rust/prototype/`
 
-Expected outcome: cloning a base goblin twice prints base plus two tweaked copies with independent stats.
+Expected outcome: 5 lines — cloned template with shared blob, distinct clone ids, copy/share counts, partial-copy discard, source unchanged.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#prototype).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Cloning shared mutable state so copies interfere with each other.

@@ -103,8 +103,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/singleton/`
 - `examples/rust/singleton/`
 
-Expected outcome: two requests for the instance return the same identity and one write counter reaches 2.
+Expected outcome: 5 lines — one coordinator published, same instance true, write count 2, bounded eviction, partial snapshot failure.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#singleton).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A singleton as a global grab-bag for unrelated state.

@@ -97,8 +97,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/adapter/`
 - `examples/rust/adapter/`
 
-Expected outcome: printing one document through the adapter shows the client call plus the legacy printer receiving it.
+Expected outcome: 4 lines — accepted/rejected reservation, ordering by line id, retry by correlation key, mixed partial failure.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#adapter).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Wrapping everything in adapters instead of fixing the contract once.

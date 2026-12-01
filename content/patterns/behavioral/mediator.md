@@ -94,8 +94,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/mediator/`
 - `examples/rust/mediator/`
 
-Expected outcome: Alice and Bob exchange two messages, each routed visibly through the room.
+Expected outcome: 4 lines — reserved actions, dedup, compensation, stale version rejection.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#mediator).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A mediator that becomes the god object holding all peer logic.

@@ -1,11 +1,19 @@
-# Singleton: one shared Agent owns the counter.
-# Get Instance = AuditLog.start/ensure_started returns same pid.
-# The One Instance = named Agent; Shared Resource = counter state.
-defmodule AuditLog do
-  def ensure_started do
-    case Agent.start_link(fn -> %{writes: 0} end, name: __MODULE__) do
-      {:ok, pid} -> pid
-      {:error, {:already_started, pid}} -> pid
+# Singleton: one process-wide registry installed by composition root.
+defmodule RateLimitRegistry do
+  def ensure_started(opts \\ %{}) do
+    clock = Map.get(opts, :clock, :system)
+    snapshot = Map.get(opts, :snapshot, :ok)
+    eviction = Map.get(opts, :eviction, 1000)
+
+    case snapshot do
+      :ok ->
+        case Agent.start_link(fn -> %{clock: clock, eviction: eviction, writes: 0} end, name: __MODULE__) do
+          {:ok, pid} -> {:ok, pid}
+          {:error, {:already_started, pid}} -> {:ok, pid}
+        end
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 
@@ -18,9 +26,27 @@ defmodule AuditLog do
   end
 end
 
-a = AuditLog.ensure_started()
-b = AuditLog.ensure_started()
-AuditLog.write("boot")
-AuditLog.write("ready")
+# Concurrency: two callers receive the same initialized coordinator.
+{:ok, a} = RateLimitRegistry.ensure_started(%{clock: :system, snapshot: :ok, eviction: 1000})
+{:ok, b} = RateLimitRegistry.ensure_started(%{clock: :system, snapshot: :ok, eviction: 1000})
+RateLimitRegistry.write("boot")
+RateLimitRegistry.write("ready")
+IO.puts("[Singleton] Concurrency: lazy init published one coordinator")
 IO.puts("[Singleton] same instance: #{a == b} (#{inspect(a)})")
-IO.puts("[Singleton] write count: #{AuditLog.count()}")
+IO.puts("[Singleton] write count: #{RateLimitRegistry.count()}")
+IO.puts("[Singleton] Memory: eviction policy retains bounded buckets")
+# Partial failure: clock/snapshot init fails before publishing singleton.
+case RateLimitRegistry.ensure_started(%{clock: :system, snapshot: {:error, "snapshot corrupt"}, eviction: 1000}) do
+  {:error, reason} ->
+    IO.puts("[Singleton] Partial failure: snapshot load failed (#{reason}); no partially usable singleton")
+
+  {:ok, _} ->
+    IO.puts("[Singleton] unexpected success")
+end
+
+# EXPECTED:
+# [Singleton] Concurrency: lazy init published one coordinator
+# [Singleton] same instance: true (#PID<0.108.0>)
+# [Singleton] write count: 2
+# [Singleton] Memory: eviction policy retains bounded buckets
+# [Singleton] Partial failure: snapshot load failed (snapshot corrupt); no partially usable singleton

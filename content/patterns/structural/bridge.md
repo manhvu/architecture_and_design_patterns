@@ -102,8 +102,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/bridge/`
 - `examples/rust/bridge/`
 
-Expected outcome: a basic remote powers on the Sony TV and a mute remote silences the LG speaker.
+Expected outcome: 6 lines — retry stable keys, two batch results (2 and 3 signed), partial failure, isolated signers, single signed doc.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#bridge).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Splitting one dimension that never varies into two hierarchies.

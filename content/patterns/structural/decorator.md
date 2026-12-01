@@ -101,8 +101,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/decorator/`
 - `examples/rust/decorator/`
 
-Expected outcome: the plain coffee prints at $2 and the milk-plus-sugar drink prints at $3.
+Expected outcome: 6 lines — per-attempt auth response, metrics scope, base response, invocation context, metrics backend failure, stack order.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#decorator).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Stacking decorators until no one knows the effective behavior.

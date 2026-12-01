@@ -97,8 +97,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/state/`
 - `examples/rust/state/`
 
-Expected outcome: pressing play then pause prints each state change in order.
+Expected outcome: 5 lines — transition with action, version serialization, stale event, duplicate ignored, outbox side effects.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#state).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A state machine with two states and no transitions — an enum would do.

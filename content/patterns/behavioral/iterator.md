@@ -100,8 +100,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/iterator/`
 - `examples/rust/iterator/`
 
-Expected outcome: the three playlist songs print in order without the client touching the raw list.
+Expected outcome: 4 lines — event-1, bounded retries then close, page limit 2, completed range closed.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#iterator).
 ## Anti-pattern / Failure Mode
 
 - Misuse: An iterator that exposes the storage it was meant to hide.

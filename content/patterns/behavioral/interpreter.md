@@ -97,8 +97,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/interpreter/`
 - `examples/rust/interpreter/`
 
-Expected outcome: evaluating "3 + x" with x = 4 prints 7.
+Expected outcome: 5 lines — shared immutable AST, depth/node limits, evaluation true, missing value unknown, deterministic context.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#interpreter).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A full language where a data table or existing parser would do.

@@ -102,8 +102,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/flyweight/`
 - `examples/rust/flyweight/`
 
-Expected outcome: rendering 1000 glyphs reports 2 shared styles and the reuse count.
+Expected outcome: 5 lines — one published style, eviction, fallback style, rendered marker, bounded shared count.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#flyweight).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Sharing state that is rarely repeated, adding lookup cost for no gain.

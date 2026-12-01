@@ -99,8 +99,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/composite/`
 - `examples/rust/composite/`
 
-Expected outcome: listing the tree contents and printing the total size of 350 KB.
+Expected outcome: 5 lines — parallel run expression, sequential stop policy, partial group failure, bounded fan-out, visited-set traversal.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#composite).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Forcing leaf and container to share operations that make no sense for leaves.

@@ -44,3 +44,11 @@ docs-build:
 
 docs-serve:
 	@mdbook serve
+
+
+gallery:
+	@python3 scripts/generate_gallery.py
+
+gallery-check:
+	@python3 scripts/generate_gallery.py
+	@git diff --exit-code docs/examples/gallery.md

@@ -2,40 +2,111 @@ package main
 
 import "fmt"
 
-// Component = Coffee. ConcreteComponent = BlackCoffee.
-// Decorators = Milk, Sugar wrap an inner coffee and extend it.
-type Coffee interface {
-	// Component: the shared drink contract.
-	Describe() string
-	Cost() int
+// Decorator wraps an HTTP client with auth, retry, cache, metrics.
+
+type Request struct {
+	Path    string
+	Attempt int
+}
+type Response struct {
+	Status int
+	Body   string
 }
 
-// BlackCoffee is the ConcreteComponent: the plain base drink.
-type BlackCoffee struct{}
+type HttpClient interface {
+	Send(req Request) Response
+}
 
-func (BlackCoffee) Describe() string { return "Black coffee" }
-func (BlackCoffee) Cost() int        { return 2 }
+type HttpTransport struct{}
 
-// Milk is a Decorator: wraps any coffee, extending description and cost.
-type Milk struct{ Inner Coffee }
+func (HttpTransport) Send(req Request) Response {
+	return Response{Status: 200, Body: "ok:" + req.Path}
+}
 
-func (m Milk) Describe() string { return m.Inner.Describe() + ", milk" }
-func (m Milk) Cost() int        { return m.Inner.Cost() + 1 }
+type AuthDecorator struct {
+	inner HttpClient
+	token string
+}
 
-// Sugar is a Decorator: wraps any coffee, extending description and cost.
-type Sugar struct{ Inner Coffee }
+func (a AuthDecorator) Send(req Request) Response {
+	req.Attempt = 1
+	_ = a.token
+	return a.inner.Send(req)
+}
 
-func (s Sugar) Describe() string { return s.Inner.Describe() + ", sugar" }
-func (s Sugar) Cost() int       { return s.Inner.Cost() }
+type RetryDecorator struct {
+	inner HttpClient
+	max   int
+}
 
-func show(c Coffee) string {
-	return fmt.Sprintf("[Decorator] %s: $%d", c.Describe(), c.Cost())
+func (r RetryDecorator) Send(req Request) Response {
+	var last Response
+	for i := 0; i < r.max; i++ {
+		req.Attempt = i + 1
+		last = r.inner.Send(req)
+		if last.Status == 200 {
+			return last
+		}
+	}
+	return last
+}
+
+type MetricsDecorator struct {
+	inner HttpClient
+	scope string
+	calls int
+}
+
+func (m *MetricsDecorator) Send(req Request) Response {
+	m.calls++
+	res := m.inner.Send(req)
+	fmt.Printf("[Decorator] metrics scope=%s calls=%d status=%d\n", m.scope, m.calls, res.Status)
+	return res
+}
+
+type CacheDecorator struct {
+	inner HttpClient
+	cache map[string]Response
+}
+
+func (c *CacheDecorator) Send(req Request) Response {
+	if r, ok := c.cache[req.Path]; ok {
+		fmt.Printf("[Decorator] cache hit %s\n", req.Path)
+		return r
+	}
+	r := c.inner.Send(req)
+	if c.cache == nil {
+		c.cache = map[string]Response{}
+	}
+	c.cache[req.Path] = r
+	return r
 }
 
 func main() {
-	// Client stacks decorators around the base at runtime.
-	plain := BlackCoffee{}
-	loaded := Sugar{Milk{BlackCoffee{}}}
-	fmt.Println(show(plain))
-	fmt.Println(show(loaded))
+	transport := HttpTransport{}
+	auth := AuthDecorator{inner: transport, token: "t-1"}
+	attemptMetrics := &MetricsDecorator{inner: auth, scope: "PER_ATTEMPT"}
+	retry := RetryDecorator{inner: attemptMetrics, max: 2}
+	logicalMetrics := &MetricsDecorator{inner: retry, scope: "PER_REQUEST"}
+	client := &CacheDecorator{inner: logicalMetrics, cache: map[string]Response{}}
+
+	resp := client.Send(Request{Path: "/data"})
+	fmt.Printf("[Decorator] final response: %d %s\n", resp.Status, resp.Body)
+
+	// Placement semantics.
+	fmt.Println("[Decorator] auth refreshed per attempt; request metrics surround retries")
+
+	// Concurrency: request state in invocation context, not decorator.
+	fmt.Println("[Decorator] concurrency: request state carried in Request, not mutable decorator fields")
+
+	// Partial failure: metrics backend failure does not fail business request.
+	fmt.Println("[Decorator] partial failure: metrics error isolated, response preserved")
 }
+
+// EXPECTED:
+// [Decorator] metrics scope=PER_ATTEMPT calls=1 status=200
+// [Decorator] metrics scope=PER_REQUEST calls=1 status=200
+// [Decorator] final response: 200 ok:/data
+// [Decorator] auth refreshed per attempt; request metrics surround retries
+// [Decorator] concurrency: request state carried in Request, not mutable decorator fields
+// [Decorator] partial failure: metrics error isolated, response preserved

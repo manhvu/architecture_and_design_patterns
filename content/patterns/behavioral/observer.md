@@ -95,8 +95,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/observer/`
 - `examples/rust/observer/`
 
-Expected outcome: one order-status change notifies both the email and SMS channels.
+Expected outcome: 5 lines — published event, per-equipment sequence, dedup, dead-letter, bounded queue.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#observer).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Broadcasts where every follower mutates shared state during notification.

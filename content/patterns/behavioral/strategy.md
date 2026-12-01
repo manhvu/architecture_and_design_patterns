@@ -103,8 +103,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/strategy/`
 - `examples/rust/strategy/`
 
-Expected outcome: paying $100 by card then by cash prints two distinct lines with the same total.
+Expected outcome: 5 lines — atomic update, allow decision, retry budget, fail-open, bounded cache.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#strategy).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A strategy interface with one implementation and no expected variants.

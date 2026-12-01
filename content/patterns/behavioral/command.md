@@ -94,8 +94,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/command/`
 - `examples/rust/command/`
 
-Expected outcome: pressing on prints the light is ON, then undo prints it is OFF again.
+Expected outcome: 5 lines — batch claims, idempotency, supersession ordering, bounded compaction, compensating undo.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#command).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Commands as glorified function calls with no queue, log, or undo need.

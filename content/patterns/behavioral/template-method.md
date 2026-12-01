@@ -97,8 +97,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/template-method/`
 - `examples/rust/template-method/`
 
-Expected outcome: CSV and PDF exports each print their shared steps with their own format stage.
+Expected outcome: 7 lines — finalized 2 records, released, checkpoint 2, idempotent merge, released, ambiguous partial failure, transform ordering.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#template-method).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A skeleton with every step overridable — subclasses can break the invariant.

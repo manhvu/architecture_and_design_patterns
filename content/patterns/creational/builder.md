@@ -99,8 +99,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/builder/`
 - `examples/rust/builder/`
 
-Expected outcome: building a monthly report prints header + rows + footer lines for the chosen format.
+Expected outcome: 4 lines — isolated builder state, ordered 5 stages, rejected missing dependency, successful 5-stage build.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#builder).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A builder for a flat object with two optional fields and no validation.

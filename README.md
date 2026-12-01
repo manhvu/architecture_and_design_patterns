@@ -41,6 +41,10 @@ Capstone exercises combining patterns and architecture — see [practice index](
 - [Contributing](guides/CONTRIBUTING.md) — originality rules and page templates
 - [GitHub Pages](guides/github-pages.md) — local preview and deploy
 
+## 6. Examples
+
+- [Example gallery](examples/gallery.md) — rendered source and output for every pattern example
+
 ## Suggested study order
 
 1. Strategy, Observer, Factory Method — core vocabulary.

@@ -94,8 +94,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/memento/`
 - `examples/rust/memento/`
 
-Expected outcome: typing extends the draft, a snapshot is kept, and restore prints the earlier text.
+Expected outcome: 4 lines — bounded history, conflict, bad schema, restored graph.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#memento).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Snapshots taken so often that memory grows without a restore need.

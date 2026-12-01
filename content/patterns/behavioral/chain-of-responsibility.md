@@ -92,8 +92,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/chain-of-responsibility/`
 - `examples/rust/chain-of-responsibility/`
 
-Expected outcome: a severity-2 ticket passes Level1 and is handled at Level2, printing two lines.
+Expected outcome: 5 lines — accepted outcome with redaction, ordering, journal dedup, fail-open/fail-closed, typed unhandled outcome.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#chain-of-responsibility).
 ## Anti-pattern / Failure Mode
 
 - Misuse: A chain where no handler claims the request and the drop is silent.

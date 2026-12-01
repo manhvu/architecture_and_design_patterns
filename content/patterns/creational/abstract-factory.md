@@ -100,8 +100,9 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/abstract-factory/`
 - `examples/rust/abstract-factory/`
 
-Expected outcome: rendering light then dark prints a matched button + checkbox line per theme.
+Expected outcome: 6 lines — cache initialized once, validated family, provisioned env-42 trio, retry reuse, and partial queue failure.
 
+Rendered output and source: [Example Gallery](../../examples/gallery.md#abstract-factory).
 ## Anti-pattern / Failure Mode
 
 - Misuse: Forcing a family abstraction over products that never need to match.
