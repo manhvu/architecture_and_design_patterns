@@ -36,3 +36,4 @@ tmp/
 .cache/
 .venv/
 site/
+.dexter.db*
