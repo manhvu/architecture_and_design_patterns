@@ -32,7 +32,7 @@ end
 RateLimitRegistry.write("boot")
 RateLimitRegistry.write("ready")
 IO.puts("[Singleton] Concurrency: lazy init published one coordinator")
-IO.puts("[Singleton] same instance: #{a == b} (#{inspect(a)})")
+IO.puts("[Singleton] same instance: #{a == b}")
 IO.puts("[Singleton] write count: #{RateLimitRegistry.count()}")
 IO.puts("[Singleton] Memory: eviction policy retains bounded buckets")
 # Partial failure: clock/snapshot init fails before publishing singleton.
@@ -46,7 +46,7 @@ end
 
 # EXPECTED:
 # [Singleton] Concurrency: lazy init published one coordinator
-# [Singleton] same instance: true (#PID<0.108.0>)
+# [Singleton] same instance: true
 # [Singleton] write count: 2
 # [Singleton] Memory: eviction policy retains bounded buckets
 # [Singleton] Partial failure: snapshot load failed (snapshot corrupt); no partially usable singleton
