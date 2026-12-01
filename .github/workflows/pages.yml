@@ -19,6 +19,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Setup Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "latest"
+          elixir-version: "latest"
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
       - uses: dtolnay/rust-toolchain@stable
       - name: Install mdBook and mdbook-mermaid
         run: |
