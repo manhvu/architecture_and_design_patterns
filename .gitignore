@@ -29,6 +29,7 @@ examples/elixir/*/*.beam
 examples/elixir/*/erl_crash.dump
 
 # Misc
+__pycache__/
 .env
 .env.*
 *.log

@@ -2,137 +2,169 @@
 
 ## Intent
 
-Package each variant of one step behind a common interface so the caller can swap variants at runtime without rewriting its flow.
+Package each variant of one step behind a common contract so a context can delegate that step without knowing which variant it received. The caller or composition root chooses the variant; the context keeps the surrounding workflow stable.
 
 ## Motivation
 
-A shop checkout totals an order the same way every time, but payment differs:
-card talks to a gateway, cash just opens a drawer, wallet calls a phone API.
-Branching inside the order code for each method grows brittle — every new
-method edits the same function and risks breaking the others. Strategy moves
-each payment into its own unit and lets the order hold whichever one is
-selected.
+A shop checkout calculates an order total the same way every time, but paying that total differs: card talks to a gateway, cash opens a drawer, and wallet calls a phone API. If `Order.checkout` branches on every payment type, adding wallet means editing and retesting the whole checkout flow, including unrelated card and cash paths.
+
+Strategy separates the three decisions that this branching mixes together:
+
+1. **Selection:** checkout wiring chooses a `PayMethod` from the requested payment type.
+2. **Orchestration:** `Order` validates and totals the order, then delegates payment at one named boundary.
+3. **Variation:** `CardPay`, `CashPay`, or `WalletPay` performs only its own payment mechanism and returns the same result shape.
+
+Consequently, a new payment method adds a new implementation and registration entry instead of another branch inside `Order`.
 
 ## Structure
 
+**How to read this diagram:** the composition root selects a strategy, the context depends only on the strategy contract, and each concrete strategy fulfills that contract with a different mechanism.
+
 ```mermaid
 flowchart LR
-  Order[Order Context] --> Pay[PayMethod Strategy]
-  Pay --> CardPay[Card Payment]
-  Pay --> CashPay[Cash Payment]
-  Pay --> WalletPay[Wallet Payment]
+  Root["Composition root<br/>selects payment method"] -->|injects selected variant| Order["Order<br/>context"]
+  Order -->|pay total through contract| PayMethod["PayMethod<br/>strategy contract"]
+  CardPay["CardPay<br/>gateway charge"] -->|implements| PayMethod
+  CashPay["CashPay<br/>open drawer"] -->|implements| PayMethod
+  WalletPay["WalletPay<br/>phone API charge"] -->|implements| PayMethod
 ```
 
-- Context (Order) — owns the flow and the currently chosen method; delegates the pay step.
-- Strategy (PayMethod) — the shared payment step contract.
-- Concrete strategies — CardPay, CashPay, WalletPay with distinct steps.
+- **Composition root** — maps configuration or a request attribute to a valid variant; this is where selection logic lives.
+- **Context (`Order`)** — owns validation, totaling, and the payment step's place in the workflow; it does not inspect the concrete payment type.
+- **Strategy (`PayMethod`)** — defines compatible inputs, outputs, and failure semantics for every variant.
+- **Concrete strategies** — implement the same payment contract while hiding gateway, drawer, or phone-API details.
 
 ## Consequences
 
-- Benefit: new methods plug in without editing order flow; each method stays testable alone.
-- Cost: more small units to discover; caller must still choose correctly, which can push selection logic elsewhere.
+- **Benefit:** new variants plug in without editing the context's flow, and each variant can be tested with contract-compatible inputs and failures.
+- **Benefit:** selection, orchestration, and algorithm behavior can change independently when their boundaries are kept explicit.
+- **Cost:** more small units and wiring to discover; for one stable two-line branch, that indirection can cost more than it saves.
+- **Constraint:** the context must not weaken the shared contract with concrete-type checks, and the composition root still needs validated, safe selection rules.
 
 ## Basic Recap
 
-Strategy encapsulates interchangeable algorithms behind one contract and lets a
-context delegate the varying step. Selection occurs through configuration,
-request attributes, or composition rather than a growing conditional inside the
-workflow. Each strategy should honor compatible inputs, outputs, and failure
-semantics. The pattern separates algorithm choice from orchestration, but it
-does not decide which choice is safe for a given situation.
+Use Strategy when the **workflow shape stays stable** but one algorithm inside it varies. The context owns when the step runs, the selected strategy owns how it runs, and the composition root owns why that variant was chosen. If behavior instead changes because an object's own lifecycle state changed, State is the closer model; if subclasses fill steps in a fixed inheritance hierarchy, Template Method is the closer model.
 
 ## Complex Scenario
 
-A distributed API gateway enforces request limits using fixed-window,
-sliding-window, and token-bucket strategies behind a `LimitAlgorithm` interface.
-The limiter context loads a client's current state, delegates the decision, and
-returns a common allow-or-throttle result with retry metadata. Administrators
-select an algorithm per route without modifying request handling. Shared state
-storage and concurrency requirements are part of the strategy contract, not an
-afterthought hidden in each implementation.
+A distributed API gateway enforces request limits using fixed-window, sliding-window, and token-bucket strategies behind a `LimitAlgorithm` interface. Administrators select an algorithm per route without modifying request handling. Unlike the checkout example, the varying step now includes shared-state and concurrency semantics, so the strategy contract must cover atomic consumption and retry metadata as well as an allow-or-throttle answer.
 
-**Edge cases**
+**Scenario handoff:** `Order` corresponds to `RateLimiter` (the stable context), `PayMethod` to `LimitAlgorithm` (the varying contract), and the checkout composition root to `PolicyRegistry` (the selection owner). `CardPay` and its peers correspond to `FixedWindow` and its peers. The constraint that changes is state: checkout variants complete a payment, while limiter variants must atomically account for shared budget.
 
-- **Concurrency:** Simultaneous requests can all pass if read-modify-write state
-  updates are not atomic, even though each strategy works in a single-threaded
-  test.
-- **Retries:** A client retry is another request and normally consumes budget;
-  internal gateway retries need a clear rule about whether they re-enter the
-  strategy.
-- **Partial failure:** If the shared state store is unavailable, the context must
-  apply a route-specific fail-open or fail-closed policy and report degraded
-  enforcement.
-- **Memory pressure:** High-cardinality client keys require expiry and bounded
-  local caches regardless of the chosen algorithm.
+### Worked request and failure trace
 
-Strategies may return different diagnostic details, but the context must
-normalize them without weakening the common decision contract.
+Start with request `POST /search`, client `acme`, cost `2`, and a fixed-window policy with limit `5`, fail-open degradation, and `4` units already consumed in the current window.
+
+**How to read this diagram:** solid requests travel from the gateway through selection and atomic budget consumption; the lower alternatives show the two outcomes that prevent the request from following the normal forward path.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant G as Gateway
+  participant R as RateLimiter<br/>context
+  participant P as PolicyRegistry<br/>selection owner
+  participant A as FixedWindow<br/>strategy
+  participant S as StateStore
+  participant U as Upstream
+
+  G->>R: check(route=/search, client=acme, cost=2)
+  R->>P: policyFor(/search)
+  P-->>R: FixedWindow, limit=5, failOpen
+  R->>A: consume(key=acme:/search, cost=2)
+  alt State store unavailable
+    A--xR: StateStoreUnavailable
+    R-->>G: allow + degraded=true (route fail-open policy)
+  else State store available
+    A->>S: consumeAtomically(key, cost, now)
+    S-->>A: committed count=6
+    alt Committed count exceeds limit
+      A-->>R: throttle, retryAfter=windowRemaining
+      R-->>G: Decision(throttle, retryAfter, fixed-window)
+    else Committed count within limit
+      A-->>R: allow, retryAfter=0
+      R-->>G: Decision(allow, 0, fixed-window)
+      G->>U: forward request
+      U-->>G: upstream response
+    end
+  end
+```
+
+The starting request throttles because `4 + 2 = 6` exceeds the limit of `5`; no upstream call occurs. If the same policy instead starts with `2` consumed, the committed count becomes `4`, the strategy returns `allow`, and the gateway forwards once. If the store is unavailable, the context does not invent an algorithm result: it applies the route's explicit fail-open or fail-closed policy and marks the result degraded.
+
+### Edge cases
+
+- **Concurrency:** simultaneous requests can all pass if read-modify-write updates are not atomic, even when each strategy passes a single-threaded test. The store operation must reserve budget atomically.
+- **Retries:** a client retry is another request and normally consumes budget; an internal gateway retry needs an explicit rule about whether it re-enters the strategy.
+- **Partial failure:** an unavailable store triggers route-specific fail-open or fail-closed behavior and observable degraded enforcement, never a silent default.
+- **Memory pressure:** high-cardinality client keys require expiry and bounded local caches regardless of the selected algorithm.
+- **Configuration:** an unknown algorithm name must be rejected or mapped to a documented safe default at the selection boundary, not resolved through arbitrary runtime code loading.
 
 **Sketch** (illustrative pseudocode, not runnable):
 
 ```text
 RateLimiter.check(request):
-    policy = policies.forRoute(request.route)
+    policy = policies.forRoute(request.route)       # validated selection
     key = policy.clientKey(request)
-    result = policy.algorithm.consumeAtomically(key, request.cost, clock.now)
-    return Decision(result.allowed, result.retryAfter, policy.name)
+    try:
+        result = policy.algorithm.consumeAtomically(
+            key, request.cost, clock.now
+        )
+        return Decision(result.allowed, result.retryAfter, policy.name)
+    except StateStoreUnavailable:
+        return degradedDecisionFor(request.route, policy.name)
 
 Gateway.handle(request):
-    try:
-        decision = limiter.check(request)
-    except StateStoreUnavailable:
-        decision = degradedDecisionFor(request.route)
-    return forward(request) if decision.allowed else throttle(decision)
+    decision = limiter.check(request)
+    if decision.allowed:
+        return forward(request)
+    return throttle(decision.retryAfter, decision.degraded)
 ```
 
 ## When to Use / When Not to Use
 
 Use when:
-- Multiple variants of one step swap at runtime or per configuration.
-- You want to test each variant without running the whole flow.
+- Multiple variants of the **same step** swap per request, route, deployment, or test, and their inputs, outputs, and failure semantics can share one contract.
+- Each variant needs independent testing or evolution while the surrounding orchestration remains stable.
+- Selection can live in one composition root, registry, or policy boundary rather than leaking throughout the workflow.
 
 Avoid when:
-- Only one variant exists and none is foreseen, or variants differ in flow shape rather than one step.
+- Only one stable variant exists; keep the direct call or small conditional until real variation appears.
+- Variants require different workflow shapes or incompatible side-effect guarantees; model separate workflows or explicit ports instead of forcing a common strategy.
+- Behavior should follow an object's internal lifecycle; use State rather than letting a caller repeatedly inject the next state-specific algorithm.
 
 ## Examples
 
-Links to runnable code (same scenario, four languages):
+Links to runnable code (same rate-limit scenario, four languages):
 
 - `examples/elixir/strategy/`
 - `examples/dart/strategy/`
 - `examples/go/strategy/`
 - `examples/rust/strategy/`
 
-Expected outcome: 5 lines — atomic update, allow decision, retry budget, fail-open, bounded cache.
+Expected outcome: each language-specific trace demonstrates algorithm selection, allow/throttle decisions, retry-budget treatment, an explicit degraded-store policy, and bounded-state guidance. Output wording and line counts vary by language; the documented behavioral checkpoints are the contract.
 
 Rendered output and source: [Example Gallery](../../examples/gallery.md#strategy).
+
 ## Anti-pattern / Failure Mode
 
-- Misuse: A strategy interface with one implementation and no expected variants.
-- Review signal: Callers switching on type tags instead of injecting the variant.
+- **Misuse:** a strategy interface has one implementation and no expected variants, adding indirection without a decision to isolate.
+- **Review signal:** callers still switch on concrete type tags, or every new variant requires editing the context.
 
-- **Misuse symptom:** Strategies have subtly incompatible contracts, and the
-  context grows type checks to compensate for different result shapes or state
-  requirements. Introducing separate strategy classes for trivial one-line
-  branches can also obscure behavior without enabling real interchange.
-- **Review signal:** Look for selection strings scattered through request code,
-  algorithms with different retry or atomicity assumptions, and tests that never
-  exercise strategies under contention. A configurable strategy name accepted
-  without validation can turn a small extension point into an unsafe runtime
-  dependency lookup.
+The deeper failure is **contract drift**. Strategies return incompatible result shapes or hide different atomicity, retry, and side-effect assumptions, so the context grows concrete-type checks to compensate. Dynamic algorithm names accepted without validation create a related risk: configuration becomes an unsafe runtime dependency lookup. Review contract tests across every variant, contention tests for shared-state algorithms, and the registry's rejection path for unknown names.
 
 ## Related
 
-- [State](state.md) — caller picks vs object transitions.
-- [Template Method](template-method.md) — inject the step vs subclass it.
-- [Order Pipeline](../../practice/order-pipeline.md) — strategies isolate payment variants.
+- [State](state.md) — Strategy selects a peer algorithm from outside; State changes behavior as the object's own lifecycle evolves.
+- [Template Method](template-method.md) — Strategy injects a varying step through composition; Template Method supplies it through subclass hooks.
+- [Order Pipeline](../../practice/order-pipeline.md) — applies Strategy to payment variants while keeping retry and idempotency semantics explicit.
 
 ## Exercise
 
-Add a wallet method that charges a $1 fee. Total must still print $101 for wallet and $100 for others. Do not edit the order flow file beyond registering the new method.
+1. Add a sliding-window strategy to one runnable example without changing `Gateway.handle`. Register it for one route, prove that an over-budget request throttles with retry metadata, and prove that an unavailable store follows the route's configured degradation policy.
+2. For the introductory checkout analogy, add a wallet method that charges a $1 fee. The wallet total should print `$101` while the other methods print `$100`, with no payment-type branch added to `Order`.
 
 ## Self-check
 
-- Who owns variant selection? <details><summary>Answer</summary>The caller/Context wiring, not the strategies — strategies only execute.</details>
-- Strategy vs if-else: what changed? <details><summary>Answer</summary>Branching moved from inline conditionals to polymorphic delegation; adding a method adds a unit instead of editing a function.</details>
-- When would State fit better? <details><summary>Answer</summary>When the object itself changes behavior as its internal status evolves, not when the caller picks a method.</details>
+- A new algorithm needs a different result type and retry semantics. Should you add it as another Strategy? <details><summary>Answer</summary>Not until the contract can represent those semantics uniformly. Otherwise the context will grow variant-specific checks, so redesign the boundary or use separate workflows.</details>
+- Why should the composition root, rather than each strategy, own route-based selection? <details><summary>Answer</summary>Central selection keeps route knowledge out of algorithms, gives unknown names one validation path, and lets every strategy remain focused on its computation.</details>
+- A deployment moves automatically through pending, running, and failed behavior. Why is State a better fit? <details><summary>Answer</summary>The object's own lifecycle transition determines the next behavior; an external caller is not simply choosing a peer algorithm for one stable step.</details>

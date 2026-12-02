@@ -12,23 +12,27 @@ Keep a single deployable for operational simplicity while enforcing strict inter
 
 ## Structure
 
+**How to read this topology:** all modules ship in one artifact, but dependencies may cross only the named public APIs. Each module writes its own schema; arrows never grant another module table access, and the small shared kernel contains contracts rather than business data.
+
 ```mermaid
 flowchart TB
-  Clients --> Gateway[Single Entry Point]
-  Gateway --> A[Module: Orders]
-  Gateway --> B[Module: Catalog]
-  Gateway --> C[Module: Billing]
-  A -.->|public API only| SharedKernel[Shared Kernel]
-  B -.->|public API only| SharedKernel
-  C -.->|public API only| SharedKernel
-  A --> DB[(Shared DB, Schema per Module)]
-  B --> DB
-  C --> DB
+  Clients["Clients"] -->|single entry point| Gateway["Single application gateway<br/>one deployable artifact"]
+  Gateway -->|application call| Orders["Orders module"]
+  Gateway -->|application call| Catalog["Catalog module"]
+  Gateway -->|application call| Billing["Billing module"]
+  Orders -->|declared contract only| Kernel["Shared kernel<br/>types and public contracts"]
+  Catalog -->|declared contract only| Kernel
+  Billing -->|declared contract only| Kernel
+  Orders -->|exclusive orders writes| OrdersDB[("Orders schema")]
+  Catalog -->|exclusive catalog writes| CatalogDB[("Catalog schema")]
+  Billing -->|exclusive billing writes| BillingDB[("Billing schema")]
+  Orders -->|public query only<br/>no billing tables| BillingAPI[["Billing public API"]]
+  BillingAPI --> Billing
 ```
 
-**Deployment unit:** one artifact containing all modules, deployed together.
-**Communication:** synchronous calls through each module's public API only — no reaching into another module's internals.
-**Data ownership:** each module owns its tables or schema; other modules read them only via the owning module's API.
+- **Deployment unit:** one artifact contains every module, so releases and runtime scaling remain shared.
+- **Communication:** synchronous in-process calls use public APIs; secondary reactions may use explicit in-process events with durable recovery.
+- **Data ownership:** a module exclusively writes its tables or schema. Other modules use its contract rather than joins, repositories, or entity internals.
 
 ## Rules
 
@@ -60,52 +64,117 @@ billing.read_table(orders.order_lines)  # must call orders API
 
 ## Basic Recap
 
-A modular monolith keeps one process and deployment while assigning business capabilities to modules with explicit public APIs. Each module owns its data and hides internal implementation from other modules. The approach supports parallel development without introducing network failures between every capability. Its benefits depend on automated boundary enforcement, not folder names alone.
+Module APIs and owned schemas turn domain ownership into buildable and testable constraints while leaving release and runtime operations centralized. The payoff is safer parallel change and a credible extraction seam. Folder structure alone buys neither: dependency tests, database permissions, explicit transaction contracts, and recoverable event dispatch are what prevent the boundaries from collapsing.
 
 ## Complex Scenario
 
-An education platform contains enrollment, billing, course delivery, and identity modules in a single deployable. Enrollment must confirm that a learner has an active entitlement before unlocking a course. To meet a deadline, enrollment imports billing's repository and reads its tables directly. Billing then calls enrollment internals to revoke access after a refund, producing a cycle that only appears in full integration builds.
+An education platform contains enrollment, billing, course delivery, and identity modules in a single deployable. At 10:00, learner `L-42` requests course `C-9` with unlock key `U-17` just after billing renames an internal table. One minute later, refund `R-77` must revoke that access during a refund burst. A previous implementation imported billing's repository and let billing call enrollment internals, creating a cycle; the replacement must preserve ownership and leave billing extractable without changing callers.
+
+### Topology and ownership
+
+**How to read this topology:** enrollment can depend on billing's public query, and course delivery can depend on enrollment's public API, but neither may open another module's schema. Billing commits refunds and outgoing events in its own schema. The dispatcher and every module still run and release inside the same application artifact.
 
 ```mermaid
 flowchart TB
-  Learners["Learner web app"] --> Entry["Single application entry point"]
-  Staff["Staff admin"] --> Entry
-  Entry --> Enrollment["Module: Enrollment"]
-  Entry --> Billing["Module: Billing"]
-  Entry --> Courses["Module: Course delivery"]
-  Entry --> Identity["Module: Identity"]
-  Enrollment --> EnrollAPI[["Enrollment public API"]]
-  Billing --> BillingAPI[["Billing public API"]]
-  Enrollment --> ESchema[("Enrollment schema")]
-  Billing --> BSchema[("Billing schema")]
-  Enrollment <-. "repository and internal-call cycle" .-> Billing
-  Events["In-process domain events"] --> Courses
-  BillingAPI --> Events
+  Learners["Learner web app"] -->|unlock course| Entry["Single education application<br/>one deployable artifact"]
+  Staff["Staff admin"] -->|refund request| Entry
+  Entry --> Enrollment["Enrollment module"]
+  Entry --> Billing["Billing module"]
+  Entry --> Courses["Course delivery module"]
+  Entry --> Identity["Identity module"]
+  Enrollment -->|EntitlementQuery contract only| BillingAPI[["Billing public API"]]
+  BillingAPI --> Billing
+  Courses -->|AccessQuery contract only| EnrollmentAPI[["Enrollment public API"]]
+  EnrollmentAPI --> Enrollment
+  Enrollment -->|exclusive enrollment writes| ESchema[("Enrollment schema")]
+  Billing -->|exclusive billing writes + outbox| BSchema[("Billing schema")]
+  Courses -->|exclusive course writes| CSchema[("Course schema")]
+  Dispatcher["Durable in-process event dispatcher"] -->|reads unpublished events| BSchema
+  Dispatcher -->|RefundCompleted public event| Enrollment
 ```
 
-**Failure walkthrough.** A billing schema rename breaks enrollment at startup, while the dependency cycle prevents either module from being tested alone. During a refund burst, nested in-process calls also hold enrollment and billing transactions longer, causing lock contention across both schemas. Mitigate by exposing `EntitlementQuery` and `RefundCompleted` contracts, deleting cross-schema access, and enforcing an acyclic module graph in the build; keep cross-module transaction expectations explicit.
+### Timed entitlement and refund walkthrough
 
-**Edge cases** — concurrent refunds need per-learner ordering or versioning, retries need idempotent entitlement revocation, and partial failure inside one transaction needs a documented commit boundary. In-process events dispatched after commit must not be lost when the process stops.
+**How to read this sequence:** labels `1` through `8` correspond to the narrative. The billing table rename stays behind its API, entitlement activity is an explicit decision, and the outbox recovers revocation when the shared process stops after committing a refund.
+
+```mermaid
+sequenceDiagram
+  participant L as Learner L-42
+  participant G as Application Entry
+  participant E as Enrollment Module
+  participant B as Billing Public API
+  participant D as Billing Schema
+  participant S as Enrollment Schema
+  participant X as Event Dispatcher
+  participant O as Operations
+
+  L->>G: 1. 10:00 unlock C-9 with key U-17
+  G->>E: UnlockCourse(L-42, C-9, U-17)
+  E->>B: 2. EntitlementQuery.active(L-42, C-9)
+  B->>D: 3. Read renamed billing table only
+  D-->>B: Entitlement version 18
+  alt Entitlement active
+    B-->>E: Active at version 18
+    E->>S: 4. Insert unlock once with key U-17
+    S-->>E: Committed
+    E-->>L: 200 Course unlocked
+  else Entitlement inactive
+    B-->>E: Inactive
+    E-->>L: 409 Entitlement required
+  end
+  B->>D: 5. 10:01 commit refund R-77 + RefundCompleted
+  B--xX: 6. Process stops before event dispatch
+  X->>D: 7. Restart reads unpublished RefundCompleted
+  X->>E: Deliver refund R-77 with version 19
+  E->>S: Revoke once by refund ID and mark event dispatched
+  E-->>X: Acknowledge durable revocation
+  O->>G: 8. Scale or roll back the complete application artifact
+  Note over O,B: Billing cannot scale or roll back alone until extracted
+```
+
+1. **Identify one business request.** `UnlockCourse(L-42, C-9)` carries stable key `U-17`, so a client retry cannot create a second enrollment.
+2. **Cross only the public seam.** Enrollment calls `EntitlementQuery`; it imports no billing repository and holds no billing transaction.
+3. **Hide internal data change.** Billing reads its renamed table and returns entitlement version `18`. If inactive, enrollment returns `409` and writes nothing; if active, it can make its own decision.
+4. **Write through the owner.** Enrollment inserts `U-17` once in its schema and returns `200` only after that commit. Billing's schema remains invisible to the caller.
+5. **Commit refund and recovery evidence together.** At 10:01, billing atomically commits `R-77` and `RefundCompleted` version `19`; an in-memory post-commit event alone would be insufficient.
+6. **Expose the partial failure.** The shared process stops before dispatch. The refund is durable, but access is not yet revoked, so operators must treat the unpublished event as pending work rather than assume completion.
+7. **Replay the reaction safely.** After restart, the dispatcher reads the outbox and enrollment applies `revoke_once(R-77)` before marking dispatch. A crash may redeliver, but the unique refund ID prevents duplicate effects.
+8. **Respect the deployment boundary.** Capacity restoration and rollback still affect enrollment, billing, identity, and course delivery together. Billing can later move behind the same public contract only after its data, migrations, configuration, and operational ownership move with it.
+
+**Worked outcome:** the billing rename does not break enrollment, `U-17` creates at most one unlock, and `R-77` eventually revokes it once despite a process failure. Dependency tests prove there is no repository cycle, while database permissions prove there are no cross-schema writes. The observable consistency window is between billing's commit and enrollment's acknowledgment; extraction readiness does not provide independent scaling before the deployment boundary actually changes.
+
+**Edge cases:** concurrent refunds need per-learner ordering or entitlement versions, and an old event must not undo a newer enrollment. Outbox publication and enrollment's revocation acknowledgment need idempotent state transitions. A synchronous public query must document timeout, transaction, and lock behavior even though it is in process. If an event is dispatched only after an independent billing commit, the product must expose revocation as pending rather than imply one atomic cross-module transaction.
 
 **Sketch** (illustrative pseudocode, not runnable):
 
 ```text
 module billing:
   public:
-    EntitlementQuery.active?(learner_id, course_id)
+    EntitlementQuery.active?(learner_id, course_id) -> {active, version}
     events: RefundCompleted{refund_id, learner_id, version}
   owns: billing_schema.*
-  transaction: commit_before_event_dispatch
+  on_refund:
+    transaction:
+      commit_refund_once(refund_id)
+      outbox.insert(RefundCompleted)
 
 module enrollment:
   depends_on: [billing.public, identity.public]
   owns: enrollment_schema.*
+  unlock: insert_once(unlock_key = U-17)
   on RefundCompleted:
-    revoke_once(refund_id, learner_id)
+    transaction:
+      revoke_once(refund_id, learner_id, event.version)
+      inbox.mark_dispatched(event.refund_id)
+
+dispatcher:
+  on_restart: publish_unpublished_outbox_rows()
+  acknowledgment: durable_only_after_owner_commit
 
 architecture_test:
   require: acyclic_public_dependencies
-  forbid: cross_module_table_access
+  forbid: [cross_module_table_access, repository_imports]
+  extraction_gate: [owned_migrations, owned_config, independent_runbook]
 ```
 
 ## Trade-offs
@@ -118,33 +187,27 @@ architecture_test:
 ## When to Use / When Not to Use
 
 Use when:
-- One team needing boundaries first without service ops overhead.
-- Extraction-ready structure before splitting.
+- A plain monolith has measurable merge contention or unclear ownership, but one deployment still meets capacity, recovery, and compliance objectives.
+- A candidate service boundary can first be proven with consumer-tested APIs, owned migrations, and forbidden cross-schema access; extraction then becomes an operational change rather than a domain redesign.
 
 Avoid when:
-- Capabilities needing independent scaling/deploys now — go Microservices.
+- A capability already needs independent deployment, rollback, availability, or scaling; keeping it in the artifact only delays the required operational boundary.
+- Teams will not enforce dependency rules in builds and database permissions. In that environment, a simpler monolith is more honest, while service extraction would merely publish tangled internals over a network.
+- Public APIs still assume one atomic transaction across many modules and the product cannot accept either that shared commit scope or an explicit eventual-consistency contract.
 
 ## Anti-pattern / Failure Mode
 
-- Misuse: Module boundaries only on paper, bypassed by direct DB access.
-- Review signal: Cross-module imports with no fitness-function enforcement.
+- **Misuse:** declaring module ownership while allowing repositories, entities, or tables to bypass public contracts.
+- **Review signal:** the build cannot draw an acyclic public dependency graph or a module test needs another module's implementation and schema.
 
 ## Failure Modes / Trade-offs
 
-- **Namespace-only modules:** packages look separate but freely share entities, tables, and mutable singletons. Boundary tests should fail before integration tests expose the leak.
-- **Distributed-monolith rehearsal:** synchronous APIs connect every module in deep chains, reproducing service coupling without network isolation. Prefer domain events for secondary reactions.
-- **Premature extraction:** teams split modules into services to escape poor discipline, only to add latency and deployment coupling. Fix ownership before changing the deployment unit.
-- **Scaling trade-off:** development can be separated cleanly, but all modules still share runtime capacity, release timing, and potentially the failure domain.
-
-**Boundary review.** Generate the module dependency graph on every build and test public APIs without importing implementation packages or opening another module's schema.
-
-**Transaction review.** A call crossing modules may appear to be a local function while still coordinating two policies and lock sets; document atomicity and event dispatch at the API.
-
-**Extraction review.** Candidate modules need their own migrations, configuration, metrics, and data export before becoming services, otherwise extraction simply publishes internal coupling over HTTP.
-
-- **Test trade-off:** module tests become focused, but full-process tests remain necessary for shared middleware, transaction managers, and composition-root mistakes.
-- **Security trade-off:** database users per module can enforce ownership more reliably than package visibility, though credential management becomes more involved.
-- **Release trade-off:** clear module ownership reduces merge friction but cannot provide independent rollback or deployment timing.
+- **Namespace-only boundaries:** package names hide shared entities and mutable singletons until integration fails. Fail builds on forbidden imports and use separate database users to enforce write ownership.
+- **Synchronous call webs:** public APIs can still form deep chains and cycles. Keep immediate decisions narrow, publish durable facts for secondary reactions, and document the locks and timeout budget of every cross-module query.
+- **Lost local events:** dispatching only in memory after a commit makes a process stop lose required reactions. Store recovery evidence atomically and make consumers idempotent.
+- **Premature extraction:** moving a module without its migrations, configuration, metrics, and on-call ownership turns local coupling into distributed coupling. Prove the data and contract seam before changing deployment.
+- **Shared-runtime ceiling:** focused module tests do not isolate heap, connection pools, middleware, releases, or rollback. Retain full-process tests and mixed-load capacity tests.
+- **Credential trade-off:** module-specific database users strengthen ownership and separation of duties, but add secret rotation and migration coordination that must have named owners.
 
 ### Constraint-based use / avoid
 

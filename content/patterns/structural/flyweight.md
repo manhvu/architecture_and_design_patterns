@@ -2,65 +2,90 @@
 
 ## Intent
 
-Share one copy of heavy repeated state across many small objects, keeping per-item data tiny so large collections stay cheap.
+Reduce memory use by sharing immutable intrinsic state across many contexts while keeping varying extrinsic state outside the shared objects. A factory interns flyweights by value key so equivalent contexts reuse one representation instead of allocating repeated heavy copies.
 
 ## Motivation
 
-A text view renders 1000 glyphs, but only two font styles appear: bold and italic. Storing a full font description inside every glyph repeats the same heavy data a thousand times and bloats memory. A flyweight factory keeps one shared record per style and hands the same record to every glyph using it, so 1000 glyphs reference just 2 shared styles and reuse the font data 998 times.
+A text view renders 1000 glyphs, but only two font styles appear: bold and italic. Storing a full font description inside every glyph repeats the same heavy data a thousand times and increases memory without adding information. A style factory keeps one immutable record per style, while each glyph retains only its character, position, and a style reference. The view now has 1000 lightweight contexts sharing just 2 style records, so repeated rendering reuses the same font data rather than duplicating it 998 times.
 
 ## Structure
 
+**How to read this diagram:** the client obtains shared flyweights through the factory instead of constructing them per item. Each context keeps its own extrinsic values and a reference to shared intrinsic state; repeated keys converge on the same flyweight.
+
 ```mermaid
 flowchart LR
-  View --> Factory[Style Factory]
-  Factory --> Bold[Shared Bold Style]
-  Factory --> Italic[Shared Italic Style]
-  View --> Glyph[Glyph x1000]
-  Glyph --> Bold
-  Glyph --> Italic
+  View["TextView<br/>client"] -->|intern style key| Factory["StyleFactory<br/>flyweight factory"]
+  Factory -->|same key returns same instance| Bold["BoldStyle<br/>shared flyweight"]
+  Factory -->|same key returns same instance| Italic["ItalicStyle<br/>shared flyweight"]
+  View -->|renders many contexts| Glyph["Glyph x1000<br/>extrinsic contexts"]
+  Glyph -->|position plus shared reference| Bold
+  Glyph -->|position plus shared reference| Italic
 ```
 
-- Flyweight (Font Style) — the shared, heavy, reusable state.
-- Factory — hands out one record per style and reuses it on repeat requests.
-- Context (Glyph) — a lightweight item holding its position plus a reference to a shared style.
-- Client (View) — requests styles through the factory instead of building new copies.
+- **Client (`TextView`)** — requests styles by a canonical value key and supplies per-item values when rendering.
+- **Flyweight factory (`StyleFactory`)** — interns fully initialized immutable styles, coordinates concurrent loads, and bounds cache lifetime.
+- **Flyweights (`BoldStyle`, `ItalicStyle`)** — contain shared intrinsic font data and never store a particular glyph's position or identity.
+- **Contexts (`Glyph` instances)** — hold extrinsic character and position data plus references to shared styles.
 
 ## Consequences
 
-- Benefit: memory drops sharply when shared state dominates and repeats — 1000 glyphs cost 2 style records.
-- Cost / trade-off: shared records must stay unchangeable (or carefully guarded); splitting shared from per-item state adds design effort.
+- **Benefit:** when heavy state repeats, memory drops from one intrinsic copy per context to one per distinct reusable key.
+- **Cost:** state partitioning, canonical keys, lookup, safe publication, and resource eviction add coordination that small collections do not need.
+- **Boundary:** sharing helps only when reuse is substantial and keys are bounded; unique keys, mutable flyweights, or unmanaged native resources can make memory worse.
 
 ## Basic Recap
 
-Flyweight reduces memory use by sharing immutable state common to many small
-objects. The shared intrinsic state lives in a flyweight, while varying extrinsic
-state is supplied by the context or caller. A factory usually interns flyweights
-by a value key so equivalent requests receive the same instance. Correctness
-depends on keeping shared objects immutable and separating identity from the
-reusable representation.
+Flyweight separates what may be shared from what identifies an individual item. The factory owns reuse of immutable intrinsic values, while contexts or callers supply extrinsic values for each operation. Prototype instead creates a new tuned copy when independent mutation is required, and Singleton represents one unique owner rather than many value-keyed shared representations. Measure the whole footprint before adopting the pattern: cache keys, context objects, native images, and eviction policy all count, so an object-count reduction alone does not prove a memory saving.
 
 ## Complex Scenario
 
-A logistics dashboard renders hundreds of thousands of vehicle markers on map
-tiles. Markers share icon images, color palettes, and label fonts, but each has a
-different position, heading, and vehicle identifier. An `IconStyleFactory`
-returns one immutable style per visual key, and lightweight marker contexts hold
-only dynamic values. Rendering passes the extrinsic state to the shared style
-instead of storing a full icon and font description in every vehicle.
+A logistics dashboard renders hundreds of thousands of vehicle markers on map tiles. Markers share icon images, color palettes, and label fonts, but each has a different position, heading, and vehicle identifier. An `IconStyleFactory` returns one immutable style per visual key, and lightweight marker contexts hold only dynamic values. Rendering passes the extrinsic state to the shared style instead of storing a full icon and font description in every vehicle.
 
-**Edge cases**
+**Scenario handoff:** `TextView` corresponds to `MapRenderer` (the client), `StyleFactory` to `IconStyleFactory` (the interning factory), `BoldStyle` and `ItalicStyle` to immutable `IconStyle` flyweights, and `Glyph` to `Marker` contexts. The constraint changes from repeated font records to bounded native resources and concurrent decoding: cache identity, publication, eviction, and load failure are now as important as saving allocations.
 
-- **Memory pressure:** An unbounded style cache can recreate the problem it was
-  meant to solve, especially when keys include tenant-specific colors; capacity
-  and eviction must account for native image resources.
-- **Concurrency:** Simultaneous requests for one style should not leak duplicate
-  native allocations, and publishing a style must happen only after it is fully
-  decoded.
-- **Partial failure:** If an icon cannot load, markers need a bounded fallback
-  style rather than caching a broken object forever or retrying once per marker.
+### Worked interning, rendering, and fallback trace
 
-Profile before applying the pattern: shared keys and object lifetime determine
-whether flyweights save memory or merely add cache coordination.
+Start with visual key `(icon=h1, palette=blue, font=bold)` and two markers: `v1` at `(10,20)` heading `90`, then `v2` at `(30,40)` heading `45`. The cache initially lacks `h1` but has capacity for two styles plus one bounded fallback. A later request for key `broken` fails to decode.
+
+**How to read this diagram:** the first key misses and loads once, the second equivalent request reuses the published instance without another loader call, and the failure path returns a bounded fallback without caching a broken object. Extrinsic marker data never enters the shared style.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant R as MapRenderer<br/>client
+  participant F as IconStyleFactory<br/>factory
+  participant L as StyleLoader
+  participant S as IconStyle<br/>shared flyweight
+
+  R->>F: intern(key=h1-blue-bold)
+  F->>L: load fully decoded immutable style
+  L-->>F: style S for h1-blue-bold
+  F-->>R: publish and return S
+  R->>S: draw(position=10,20, heading=90, vehicle=v1)
+  S-->>R: marker v1 using shared icon and font
+  R->>F: intern(same key=h1-blue-bold)
+  F-->>R: return same S with no loader call
+  R->>S: draw(position=30,40, heading=45, vehicle=v2)
+  S-->>R: marker v2 with distinct extrinsic state
+  R->>F: intern(key=broken)
+  alt Icon decode fails
+    F->>L: load broken icon once per coordinated request
+    L--xF: decode error
+    F-->>R: bounded fallback style with no broken cache entry
+  end
+```
+
+1. The first `h1-blue-bold` request misses. The factory publishes `S` only after the loader has completely decoded its immutable icon, palette, and font data.
+2. `MapRenderer` passes `v1` position, heading, and identifier as extrinsic arguments. `S` supplies only shared drawing resources and returns the first marker rendering.
+3. The second equivalent key resolves to the same `S` without calling `StyleLoader`; `v2` renders with different extrinsic values. Reuse therefore saves style allocation without merging vehicle identities.
+4. The broken key uses coordinated loading but decoding fails. The factory returns its bounded fallback and does not retain a permanently broken entry or trigger one independent retry per marker.
+
+### Edge cases
+
+- **Memory pressure:** An unbounded style cache can recreate the problem it was meant to solve, especially when keys include tenant-specific colors; capacity and eviction must account for native image resources.
+- **Concurrency:** Simultaneous requests for one style should not leak duplicate native allocations, and publishing a style must happen only after it is fully decoded.
+- **Partial failure:** If an icon cannot load, markers need a bounded fallback style rather than caching a broken object forever or retrying once per marker.
+- **State partition:** Position, heading, selection, and vehicle identity must remain extrinsic; moving them into a flyweight creates cross-marker interference and destroys safe reuse.
 
 **Sketch** (illustrative pseudocode, not runnable):
 
@@ -76,6 +101,19 @@ Marker.render(canvas):
         label = this.vehicleId
     )
 
+Styles.intern(key, factory):
+    existing = cache.get(key)
+    if existing exists:
+        return existing
+    return singleFlight(key, function:
+        try:
+            loaded = factory(key)
+            publishFullyInitialized(key, loaded)
+            return loaded
+        except StyleLoadFailed:
+            return boundedFallback
+    )
+
 Styles.evictWhenOverBudget():
     removeUnreferencedStyles()
     releaseNativeImagesForRemovedEntries()
@@ -85,53 +123,49 @@ Styles.evictWhenOverBudget():
 
 Use when:
 
-- Many items repeat a small set of heavy states (glyphs, tiles, particles with shared textures).
-- Shared state can be kept immutable and looked up cheaply.
+- Many contexts repeat a small set of heavy intrinsic states, such as glyphs, tiles, or particles sharing textures.
+- Shared values can be immutable, canonical keys have bounded cardinality, and measurement shows meaningful reuse.
+- The factory can provide safe publication, single-flight loading, and explicit eviction of heap and native resources.
 
 Avoid when:
 
-- Items barely repeat — the factory and lookup cost outweigh the savings.
-- The "shared" state keeps changing per item, forcing copies anyway.
+- Items barely repeat or the collection is small; direct value objects are simpler and avoid lookup and cache-lifetime costs.
+- The proposed shared state changes per item or requires unique keys, forcing copies or unbounded growth anyway.
+- Independent mutable copies are the actual requirement; use Prototype or ordinary construction. One globally unique service owner is a Singleton concern, not a value-interning problem.
 
 ## Examples
 
-Links to runnable code (same scenario, four languages):
+Links to runnable code (same vehicle-marker scenario, four languages):
 
 - `examples/elixir/flyweight/`
 - `examples/dart/flyweight/`
 - `examples/go/flyweight/`
 - `examples/rust/flyweight/`
 
-Expected outcome: 5 lines — one published style, eviction, fallback style, rendered marker, bounded shared count.
+Expected outcome: each implementation prints shared-style marker rendering and explicit bounded-cache, load-failure fallback, and single-allocation or reuse guidance. Dart, Go, and Rust show same-instance reuse directly, and Dart and Rust demonstrate a cache size bounded at two; Elixir presents those policies as concise simulated checkpoints. Marker details, output order, and line counts vary.
 
 Rendered output and source: [Example Gallery](../../examples/gallery.md#flyweight).
+
 ## Anti-pattern / Failure Mode
 
-- Misuse: Sharing state that is rarely repeated, adding lookup cost for no gain.
-- Review signal: Shared state mutated through one user affecting others.
+- **Misuse:** interning rarely repeated or highly unique state, adding lookup and retention costs without useful reuse.
+- **Review signal:** shared values have setters, or one marker's position and selection changes affect unrelated markers.
 
-- **Misuse symptom:** Vehicle position, selection, or other mutable state is put
-  into the shared style to make drawing calls shorter, causing unrelated markers
-  to change together. Another symptom is interning values that are almost never
-  equal, producing a large cache with little actual reuse.
-- **Review signal:** Look for setters on flyweights, cache keys containing unique
-  request data, and factory dictionaries without eviction or concurrency tests.
-  Memory profiles should distinguish shared intrinsic bytes from the growing
-  key and context population; an object-count reduction alone is not proof of a
-  smaller heap or native footprint.
+The systemic failure is **an unbounded identity cache masquerading as memory optimization**. Tenant-specific keys can grow forever, failed decodes can be cached permanently, and duplicate in-flight loads can allocate native images faster than eviction releases them. Profile intrinsic bytes separately from keys, contexts, and native handles; test concurrent requests for one key, eviction while references remain valid, and bounded fallback behavior. If hit rate is low or extrinsic data keeps migrating into shared objects, return to ordinary per-item values rather than preserving the pattern by adding more cache machinery.
 
 ## Related
 
-- [Prototype](../creational/prototype.md) — share repeatable state vs clone a tuned copy.
-- [Singleton](../creational/singleton.md) — one shared owner vs many shared values.
-- [Bounded Resource](../../principles/performance.md#58-bounded-resource-principle) — share to bound memory.
+- [Prototype](../creational/prototype.md) — Flyweight shares immutable representations; Prototype clones a configured object when an independent copy is needed.
+- [Singleton](../creational/singleton.md) — Singleton enforces one unique owner; Flyweight permits many immutable values, one per reusable key.
+- [Bounded Resource](../../principles/performance.md#58-bounded-resource-principle) — capacity and eviction are necessary to keep sharing from creating unbounded retention.
 
 ## Exercise
 
-Add a third style (underline) used by 50 of the glyphs. The factory must still hold exactly 3 shared records, and the reuse count must update accordingly.
+1. Add a third style, underline, used by 50 of the 1000 glyphs. With bold and italic still present, the factory must hold exactly 3 shared records for those keys, and the reuse accounting must reflect the new distribution. Add one glyph whose position changes and prove that no other glyph changes.
+2. Extend one runnable marker example with two simultaneous requests for the same key and a loader that fails for another key. Verify one fully initialized allocation per successful key, a bounded shared fallback for failure, and no permanently cached broken object. Then generate high-cardinality tenant colors and show that the capacity bound releases resources without exceeding it.
 
 ## Self-check
 
-- What is shared vs per-glyph? <details><summary>Answer</summary>Font style records are shared; each glyph keeps only its own position and a style reference.</details>
-- Why must shared state stay immutable? <details><summary>Answer</summary>One edit would leak into every glyph using that record — sharing requires stability.</details>
-- When does Flyweight lose? <details><summary>Answer</summary>When states rarely repeat; then the cache saves little and adds lookup overhead.</details>
+- Why does moving vehicle heading into `IconStyle` to shorten `draw` arguments break the design? <details><summary>Answer</summary>Heading is extrinsic and differs by marker. Sharing it makes one vehicle's update affect others and forces either incorrect rendering or per-marker copies, eliminating safe reuse.</details>
+- A factory returns the same instance for every request but memory continues to grow. What should you inspect before adding more sharing? <details><summary>Answer</summary>Key cardinality, cache hit rate, key and context footprints, native resource ownership, eviction, and failed-load entries. Identity reuse alone does not bound total memory.</details>
+- When is Prototype the simpler choice? <details><summary>Answer</summary>When each item needs an independently mutable configured copy. Cloning preserves isolation, whereas Flyweight deliberately shares immutable intrinsic state and keeps varying data outside it.</details>

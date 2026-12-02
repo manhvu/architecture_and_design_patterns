@@ -1,8 +1,12 @@
 # Selection Guide
 
-> Part of the unified study index: [Home](../index.md). Canonical chooser for all three pillars — patterns, architecture, and principles. Category overviews link here instead of keeping competing tables.
+> Part of the unified study index: [Home](../index.md). Canonical chooser for patterns, architecture, principles, and capstone practice. Category overviews link here instead of keeping competing tables.
 
-Start from your problem, then narrow to 2-3 candidates.
+Start from the constraint that is actually causing pain, then narrow to 2–3 candidates. Read each candidate's avoid conditions before choosing; a matching keyword alone is not a design justification.
+
+1. Name the observable problem and its constraint: variant behavior, dependency direction, deployment independence, latency, consistency, audit, or team ownership.
+2. Use the relevant router to find candidates and compare **who owns the decision** and **what complexity each candidate adds**.
+3. Follow the canonical lesson, then apply the corresponding capstone when you need to test several choices together.
 
 ## 1. Patterns
 
@@ -66,6 +70,15 @@ Start from your problem, then narrow to 2-3 candidates.
 | When State? | Behavior must track status lifecycle. |
 | When Template Method? | Skeleton fixed, one step varies by subclass. |
 
+#### More commonly confused patterns
+
+- [Decorator](../patterns/structural/decorator.md) adds behavior to one wrapped contract; [Proxy](../patterns/structural/proxy.md) controls access to one represented object; [Adapter](../patterns/structural/adapter.md) translates an incompatible contract.
+- [Composite](../patterns/structural/composite.md) forms a part-whole tree; Decorator adds responsibilities around one object.
+- [Command](../patterns/behavioral/command.md) represents an action, execution context, or compensation; [Memento](../patterns/behavioral/memento.md) captures restorable state. Command logs can use mementos but do not replace them.
+- [Chain of Responsibility](../patterns/behavioral/chain-of-responsibility.md) passes a request through handlers; [Mediator](../patterns/behavioral/mediator.md) coordinates a known network of colleagues.
+- [Observer](../patterns/behavioral/observer.md) broadcasts changes to independent subscribers; Mediator controls interactions among known roles.
+- [Iterator](../patterns/behavioral/iterator.md) controls traversal; [Visitor](../patterns/behavioral/visitor.md) controls the operation applied during traversal.
+
 ## 2. Architecture
 
 Canonical decision guidance for the [architecture tutorial](../architecture/README.md). The tutorial keeps the full comparison tables; this section is the quick router.
@@ -83,12 +96,34 @@ Canonical decision guidance for the [architecture tutorial](../architecture/READ
 
 Combinations are normal: e.g., Clean inside a Modular Monolith module, or Vertical Slices each exposing ports, or Microservices communicating via events with CQRS on the hot path.
 
+**How to read this decision view:** choose the application structure and deployment unit first, then add communication or read/write patterns only for a separate measured need. The end nodes are starting candidates, not mandatory stacks.
+
+```mermaid
+flowchart TD
+  Start["What constraint drives the change?"] --> Deploy{"Must this capability deploy<br/>or scale independently?"}
+  Deploy -->|Yes: teams or scaling differ| Micro["Candidate: Microservices<br/>accept service/data operations"]
+  Deploy -->|No: one deployment is acceptable| Code{"What must change independently<br/>inside the codebase?"}
+  Code -->|Technical layers are stable| Layer["Candidate: Layered + Monolithic<br/>keep the simple baseline"]
+  Code -->|Features evolve separately| Slice["Candidate: Vertical Slice<br/>+ Modular Monolith"]
+  Code -->|Infrastructure must be replaceable| Ports["Candidate: Hexagonal<br/>or Onion/Clean for domain rules"]
+  Micro --> Async{"May reactions complete later<br/>with duplicate-safe consumers?"}
+  Layer --> Async
+  Slice --> Async
+  Ports --> Async
+  Async -->|Yes: fan-out or burst buffering| Events["Add: Event-Driven<br/>broker, outbox, idempotency"]
+  Async -->|No: immediate answer required| Direct["Keep: synchronous transactional path"]
+  Events --> Reads{"Do write invariants and read shapes<br/>need separate models or replay?"}
+  Direct --> Reads
+  Reads -->|Yes: measured need| CQRS["Add: CQRS; add Event Sourcing<br/>when authoritative history is required"]
+  Reads -->|No: simple CRUD| Stop["Stop adding architecture<br/>verify the simplest path meets the constraint"]
+```
+
 ### Confused pairs (summary — full tables in the tutorial)
 
 - Hexagonal vs Onion vs Clean: ports/adapters vs domain-centered rings vs entities+use-cases rings. Choose Hexagonal when swapping infrastructure matters most; Onion/Clean when domain purity or rule enforcement matters most.
 - Layered vs Vertical Slice: technical layers vs feature slices. Choose Vertical Slice when features evolve independently.
 - Modular Monolith vs Microservices: one deployable with enforced module boundaries vs many independently deployable services. Choose the monolith first; extract when scaling or deploy independence outweighs ops cost.
-- Event-Driven vs CQRS & Event Sourcing: broker-decoupled reactions vs read/write separation with an immutable event log. Choose the latter when reads and writes scale differently or audit/replay matters.
+- Event-Driven vs CQRS & Event Sourcing: broker-decoupled reactions vs read/write separation with an immutable event log. Choose the latter when reads and writes scale differently or audit/replay matters. CQRS does not require Event Sourcing, and Event Sourcing does not require CQRS.
 
 ## 3. Principles
 
@@ -112,3 +147,30 @@ How to use the [110-principle catalog](../principles/README.md) without reading 
 2. Check the **Anti-pattern** note to recognize misuse.
 3. Follow **Related** links to neighboring principles and canonical pattern/architecture pages.
 4. When a principle summarizes an architecture pattern (Hexagonal, Clean, Onion, CQRS, Event Sourcing), follow its link to the canonical `architecture/` page for the full treatment.
+
+### Resolve principle tensions
+
+| Tension | Decision question |
+|---|---|
+| [DRY](../principles/general-design.md#6-dry-dont-repeat-yourself) versus [KISS](../principles/general-design.md#7-kiss-keep-it-simple-stupid) / [YAGNI](../principles/general-design.md#8-yagni-you-arent-gonna-need-it) | Is duplicated knowledge stable and already varying together, or would an abstraction merely predict a future need? |
+| [Explicit over Implicit](../principles/general-design.md#19-explicit-over-implicit) versus [Convention over Configuration](../principles/general-design.md#20-convention-over-configuration) | Does a convention remove a recurring safe decision, or hide behavior reviewers must see? |
+| [Strong Consistency](../principles/distributed-systems.md#37-strong-consistency) versus [Eventual Consistency](../principles/distributed-systems.md#36-eventual-consistency) | What incorrect outcome can stale data cause, and what latency/availability budget can pay to prevent it? |
+| [Retry with Backoff](../principles/distributed-systems.md#42-retry-with-backoff) versus [Circuit Breaker](../principles/distributed-systems.md#40-circuit-breaker-pattern) | Is this a bounded transient retry, or sustained failure that should stop calls and probe recovery? |
+| [Fail Fast](../principles/general-design.md#16-fail-fast-principle) versus [Fail Securely](../principles/security.md#66-fail-securely) | Can the caller see the failure, and must the error path deny access or hide sensitive detail? |
+| [Premature Optimization](../principles/performance.md#53-premature-optimization-principle) versus [Data-Oriented Design](../principles/performance.md#60-data-oriented-design) | Is there a measured hotspot and representative workload, or is layout complexity added without evidence? |
+| [Small Batch](../principles/development.md#87-small-batch-principle) versus [Defensive Programming](../principles/general-design.md#17-defensive-programming) | Which checks protect real boundaries, and which speculative branches make a small change harder to verify? |
+
+## 4. Practice
+
+Choose a capstone by the combination you need to rehearse, not by its domain name. Read the constraints first, predict the workflow and failure behavior, then compare your design with the solution sketch and objective rubric.
+
+| Design problem to rehearse | Start here | Required combination and evidence |
+|---|---|---|
+| Add payment methods and refunds without unsafe retries | [Resilient E-Commerce Order Pipeline](../practice/order-pipeline.md) | Builder + Strategy + Command + Observer; valid orders, one retry owner, committed notifications, compensating audit |
+| Coordinate cached reports under concurrent requests | [Concurrent Multi-Format Report Generator](../practice/report-generator.md) | Strategy + Template Method + Proxy + Observer; cache hit/miss, single-flight work, immutable snapshots |
+| Route chat while preserving moderation and version semantics | [Moderated Multi-Room Chat Router](../practice/chat-router.md) | Mediator + Chain of Responsibility + Command + Memento; screening decisions, ordered hide/restore, isolated rooms |
+| Enforce module boundaries now and extract later | [Extraction-Ready Modular Monolith](../practice/modular-monolith-orders.md) | Modular Monolith + Hexagonal + Strategy + Domain Events; allowed calls, owned data, measured extraction |
+| Recover payments from duplicates and rebuild audit views | [Replayable Event-Driven Payments](../practice/event-driven-payments.md) | Microservices + Event-Driven + CQRS/Event Sourcing; outbox, idempotent consumers, projection lag, side-effect-free replay |
+| Isolate tenants across routing, data, regions, and quotas | [Isolated Multi-Tenant SaaS](../practice/multi-tenant-saas.md) | Microservices + Event-Driven + Bulkheads + Zero Trust; verified tenant context, regional ownership, bounded load |
+
+For a first capstone, start with **Order Pipeline** for object-level collaboration or **Event-Driven Payments** for service and data-flow reasoning. Choose **Modular Monolith Orders** before **Microservices** if independent deployment is only a hypothetical need.

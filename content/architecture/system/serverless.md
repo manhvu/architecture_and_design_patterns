@@ -12,20 +12,23 @@ Run code and backends without managing servers: ephemeral functions and managed 
 
 ## Structure
 
+**How to read this topology:** managed triggers invoke independently deployed, stateless functions. Functions may write only through their declared managed-service contracts; instance memory and local disk are never ownership boundaries. The queue, not a caller, controls receipt-work delivery and retry.
+
 ```mermaid
 flowchart LR
-  Clients --> Edge[Managed Gateway / CDN]
-  Edge --> F1[Function: place-order]
-  Edge --> F2[Function: get-catalog]
-  F1 --> BaaS1[(Managed DB)]
-  F1 -->|emits| Queue[(Managed Queue)]
-  Queue --> F3[Function: send-receipt]
-  F2 --> BaaS1
+  Clients["Clients"] -->|HTTP trigger| Edge["Managed gateway and CDN"]
+  Edge -->|order invocation| Place["Function place-order<br/>independent deployment"]
+  Edge -->|catalog invocation| Catalog["Function get-catalog<br/>independent deployment"]
+  Place -->|durable order writes| DB[("Managed orders DB")]
+  Place -->|accepted work only| Queue[("Managed receipt queue")]
+  Queue -->|at-least-once trigger| Receipt["Function send-receipt"]
+  Catalog -->|read-only query contract| DB
+  Receipt -->|delivery record writes| DeliveryDB[("Managed delivery store")]
 ```
 
-**Deployment unit:** individual functions (plus managed-backend configuration) deployed per function, not per server fleet.
-**Communication:** inbound via managed triggers (HTTP gateway, queue, timer, storage event); outbound via managed service APIs.
-**Data ownership:** state lives in managed backends (database, object store, queue) — functions themselves are stateless and own no durable data.
+- **Deployment unit:** each function and its trigger, identity, concurrency, and managed-backend configuration deploy as one operational unit.
+- **Communication:** gateways, queues, timers, and storage events invoke functions; outbound calls use managed APIs with explicit timeouts and idempotency.
+- **Data ownership:** durable records belong to named managed backends and workflows. Function instances own no cross-invocation state, even when a provider reuses a warm sandbox.
 
 ## Rules
 
@@ -55,30 +58,89 @@ function send-receipt:
 
 ## Basic Recap
 
-Serverless systems run stateless code in provider-managed execution environments triggered by requests, events, or schedules. Durable state belongs in managed databases, queues, and object stores rather than function memory. Capacity can scale with demand and fall to zero, while billing follows consumption. The model reduces server operations but introduces provider limits, cold starts, and distributed configuration.
+Provider-managed execution shifts server provisioning into trigger and concurrency configuration, not into an absence of capacity design. Durable workflow state and idempotency evidence must outlive every invocation. The economic benefit is strongest when elasticity matches demand; the operational risk appears when instant function scale meets slower databases, partner quotas, cold initialization, and provider billing limits.
 
 ## Complex Scenario
 
-A document-signing product accepts webhooks, renders signed PDFs, and notifies recipients through managed functions. Rendering is CPU-heavy, while webhook acknowledgement must be fast and reliable. A queue separates ingestion from rendering, and signed files live in object storage. A customer campaign is expected to produce a sharp burst after a quiet period.
+A document-signing product accepts webhooks, renders signed PDFs, and notifies recipients through managed functions. After a quiet period, partner webhook `W-17` for document `D-9` revision `4` arrives at the start of a tenfold campaign burst. Ingestion must acknowledge quickly, rendering is CPU-heavy, and the metadata database supports far fewer concurrent connections than the provider could create renderer instances.
+
+### Topology and ownership
+
+**How to read this topology:** ingest owns webhook metadata and may acknowledge only after queue persistence. Render owns signed-object production but reaches metadata through a bounded connection proxy. Notification owns delivery records and email calls. All three functions deploy independently, while the queue, database, object store, and delivery store own their respective durable state.
 
 ```mermaid
 flowchart LR
-  Partners["Partner webhooks"] --> Gateway["Managed API gateway"]
-  Gateway --> Ingest["Function: ingest webhook"]
-  Ingest --> Queue[("Managed render queue")]
-  Ingest --> Meta[("Signing metadata DB")]
-  Queue --> Render["Function: render PDF"]
-  Render --> Pool["Database connection proxy"]
-  Pool --> Meta
-  Render --> Files[("Signed document storage")]
-  Files --> NotifyTrigger["Storage event trigger"]
-  NotifyTrigger --> Notify["Function: notify recipient"]
-  Notify --> Email["Managed email API"]
+  Partners["Partner webhooks"] -->|HTTP trigger W-17| Gateway["Managed API gateway"]
+  Gateway -->|invoke with bounded warm capacity| Ingest["Function ingest webhook"]
+  Ingest -->|durable render request| Queue[("Managed render queue")]
+  Ingest -->|exclusive webhook metadata writes| Meta[("Signing metadata DB")]
+  Queue -->|at-least-once invocation| Render["Function render PDF<br/>maximum concurrency 25"]
+  Render -->|bounded pooled connections| Pool["Database connection proxy"]
+  Pool -->|render status updates| Meta
+  Render -->|temporary and final object writes| Files[("Signed document storage")]
+  Files -->|storage event trigger| NotifyTrigger["Managed notification trigger"]
+  NotifyTrigger --> Notify["Function notify recipient"]
+  Notify -->|idempotent delivery request| Email["Managed email API"]
+  Notify -->|exclusive delivery writes| DeliveryDB[("Notification delivery store")]
+  Queue -->|poison message after six attempts| DLQ[("Render dead-letter queue")]
 ```
 
-**Failure walkthrough.** Traffic rises tenfold after idle, so new webhook and renderer instances start together. Cold starts delay execution, queue retries multiply invocations, and hundreds of renderers open direct database connections until ingestion also fails. Mitigate by acknowledging only after durable queue storage, reserving finite renderer concurrency, reusing connections through a proxy, extending retry backoff beyond cold-start time, and keeping minimal warm capacity only for the latency-critical ingest path.
+### Timed cold-start and concurrency walkthrough
 
-**Edge cases** — triggers may retry or arrive out of order, so rendering needs a deterministic signing-operation key and revision check. Concurrent completions require compare-and-swap metadata updates, and partial failure must leave retryable temporary files separate from the final signed object.
+**How to read this sequence:** labels `1` through `7` match the narrative. Durable queue admission decides the webhook response, while the renderer concurrency branch applies backpressure before the database is overwhelmed.
+
+```mermaid
+sequenceDiagram
+  participant P as Partner
+  participant G as Managed Gateway
+  participant I as Ingest Function
+  participant Q as Render Queue
+  participant R as Render Function
+  participant C as Connection Proxy
+  participant D as Signing Metadata DB
+  participant F as Document Storage
+  participant O as Operations
+
+  P->>G: 1. 12:00 webhook W-17 D-9 revision 4
+  G->>I: Cold invocation after idle period
+  Note over I: Initialization and dependency setup add 700 ms
+  I->>Q: 2. Enqueue W-17 with idempotency key and revision
+  alt Queue commit succeeds
+    Q-->>I: Persisted
+    I-->>P: 202 Accepted
+  else Queue unavailable
+    Q--xI: No durable receipt
+    I-->>P: 503 Retry same W-17
+  end
+  Note over Q,R: Tenfold burst starts cold renderer instances
+  Q->>R: 3. Deliver W-17 with visibility timeout 120 s
+  alt Fewer than 25 renderers active
+    R->>C: 4. Acquire bounded pooled connection
+    C->>D: Reuse existing database connection
+    R->>F: 5. Write temporary PDF then publish final revision 4
+    F-->>R: Final object committed
+    R->>D: 6. Compare-and-swap revision 3 to 4 as signed
+    D-->>R: Revision updated
+    R-->>Q: Acknowledge W-17
+  else Renderer cap reached
+    Q--xR: Concurrency throttle before invocation
+    Note over Q: Message remains queued for backoff retry
+  end
+  O->>G: 7. Keep two warm ingest instances and renderer cap 25
+  Note over O,R: Queue absorbs demand beyond database capacity
+```
+
+1. **Measure the cold input path.** At 12:00, `W-17` starts a cold ingest instance and incurs 700 ms of initialization. Warm capacity is reserved for this latency-sensitive path, not assumed for every function.
+2. **Acknowledge only durable acceptance.** If the queue stores `W-17` with its idempotency key and revision, the partner receives `202`. If storage fails, it receives `503` and retries the same webhook ID rather than guessing whether work exists.
+3. **Detach burst arrival from execution.** The queue delivers with a 120 s visibility timeout while new renderers cold-start. Its backlog is an explicit scaling signal, not a reason to invoke unlimited concurrent renderers.
+4. **Bound the scarce dependency.** Below the cap, the renderer borrows a pooled connection instead of creating a new database connection per invocation. At 25 active renderers, throttling occurs before execution and the message remains queued for backoff retry.
+5. **Separate temporary from final output.** Rendering writes a temporary object and publishes final revision `4` only after success. Temporary files are retryable artifacts and are never exposed as signed documents.
+6. **Resolve concurrent completion.** The metadata pointer changes from revision `3` to `4` with compare-and-swap before queue acknowledgment. A stale renderer cannot overwrite a newer revision, and redelivery repeats the same deterministic operation.
+7. **Scale to downstream capacity.** Operations keeps two warm ingest instances and limits rendering to 25 concurrent executions. The queue delays excess work while protecting metadata connections; reducing cold starts alone would not make unbounded concurrency safe.
+
+**Worked outcome:** the partner can distinguish accepted `W-17` from one requiring retry, and an accepted document eventually exposes signed revision `4` exactly once in metadata. During saturation, queue age rises instead of database connections, and ingest remains responsive through its small warm reserve. The visible cost is delayed rendering under backpressure plus storage, proxy, queue, and warm-capacity charges.
+
+**Edge cases:** queue and storage triggers may retry or arrive out of order, so every effect uses `W-17`, document revision, and deterministic object keys. Queue visibility must exceed the 90 s render timeout, including expected cold-start margin. Object publication and metadata compare-and-swap are not one transaction; retries must clean or safely overwrite orphaned temporary objects. A stale revision is acknowledged without replacing newer state, while poison messages move to a dead-letter queue with their operation key and failure history.
 
 **Sketch** (illustrative pseudocode, not runnable):
 
@@ -87,20 +149,32 @@ function ingest-webhook:
   timeout: 3s
   reserved_concurrency: 40
   minimum_warm_instances: 2
-  writes: queue_message{idempotency_key, document_revision}
+  cold_start_metric: initialization_duration
+  writes: queue_message{idempotency_key: W-17, document_revision: 4}
   response: accepted_only_after_queue_commit
+  on_queue_failure: retryable_503(same_webhook_id)
 
 function render-pdf:
   timeout: 90s
   memory: 2048MB
   reserved_concurrency: 25
   database: via_connection_proxy
-  success: atomic_publish(final_object, revision)
+  object_key: deterministic(document_id, revision, operation_key)
+  success:
+    publish_final_object()
+    compare_and_swap_metadata(expected_revision = 3, signed_revision = 4)
+  stale_revision: acknowledge_without_overwrite
 
 queue render-queue:
   visibility_timeout: 120s
   delivery: at_least_once
+  retry: exponential_backoff_with_jitter
   poison_policy: dead_letter_after_6_attempts
+  scale_signal: oldest_message_age and database_capacity
+
+function notify-recipient:
+  idempotency_key: W-17 + recipient_id
+  owns: notification_delivery_store
 ```
 
 ## Trade-offs
@@ -113,32 +187,29 @@ queue render-queue:
 ## When to Use / When Not to Use
 
 Use when:
-- Spiky workloads with minimal ops, event-triggered functions plus managed backends.
+- Measured demand has enough idle time or burstiness that scale-to-zero offsets per-request, warm-capacity, proxy, observability, and egress costs.
+- Work fits provider duration and memory limits, can be checkpointed, and has a managed backend whose connection and throughput limits are protected by queues and concurrency caps.
+- The team accepts provider-specific triggers, identity, deployment tooling, and recovery procedures in exchange for avoiding fleet operations.
 
 Avoid when:
-- Long-running, stateful, or latency-critical paths with sustained load.
+- A worker fleet or container service is cheaper at sustained utilization, or jobs exceed execution limits without a natural checkpoint boundary.
+- A strict tail-latency budget cannot tolerate measured cold-start variance and the required warm capacity removes the economic benefit.
+- Portability, residency, networking, or local debugging requirements conflict with the provider's trigger and managed-service model; compare a portable container before committing the workflow.
 
 ## Anti-pattern / Failure Mode
 
-- Misuse: Functions chained into a distributed monolith with hidden latency.
-- Review signal: No idempotency on retried invocations causing duplicates.
+- **Misuse:** decomposing one request into many synchronous functions while relying on invocation memory for workflow state.
+- **Review signal:** retried triggers lack stable idempotency keys or function concurrency has no relationship to downstream capacity.
 
 ## Failure Modes / Trade-offs
 
-- **Function pinball:** dozens of tiny synchronous functions add latency and make one business request difficult to trace. Group work by operational boundary, not by arbitrary code size.
-- **Hidden state:** local caches or temporary files become required for correctness even though instances are ephemeral. Move durable workflow state to an explicit backend.
-- **Unbounded elasticity:** functions scale faster than databases and partner APIs, shifting the outage downstream. Reserved concurrency is a backpressure tool as well as a cost control.
-- **Economic trade-off:** idle and spiky workloads can be inexpensive, but sustained high utilization, egress, observability, and managed-service requests can exceed fleet costs.
-
-**Cold-path review.** Measure initialization, dependency downloads, cold starts, and downstream connection setup separately; provisioned warmth cannot fix an oversized deployment package alone.
-
-**Permission review.** Give ingest, render, and notify distinct identities and resource policies so a vulnerable parser cannot read unrelated documents or publish arbitrary events.
-
-**Cost review.** Model invocation, duration, queue retention, storage, proxy, logs, and egress together under both burst and sustained-load assumptions.
-
-- **Recovery trade-off:** short stateless runs simplify replacement, but workflow recovery still depends on durable checkpoints and idempotent external effects.
-- **Portability trade-off:** ordinary language code may move easily while triggers, identity policies, queues, and observability remain deeply provider-specific.
-- **Consistency trade-off:** queues and storage events create delays between signing and notification, so product status must reflect each completed stage.
+- **Function pinball:** tiny synchronous functions compound cold starts and hide one business trace. Group code by scaling and ownership boundary, and move deferrable reactions behind durable events.
+- **Ephemeral-state assumptions:** warm sandboxes make accidental local caches appear reliable until replacement. Store checkpoints, idempotency evidence, and final artifacts in explicit backends.
+- **Cold-path surprises:** provisioned warmth cannot repair oversized packages, slow initialization, or connection setup. Measure those phases separately under production-like bursts.
+- **Elastic overload:** functions can scale beyond database and partner limits. Reserved concurrency, pooled connections, queue-age alerts, and bounded retries provide backpressure and cost control together.
+- **Partial workflow completion:** object storage, metadata, and email do not commit atomically. Model each stage, make replay safe, and expose pending rather than fabricated completion.
+- **Provider and cost lock-in:** language code may be portable while triggers, permissions, observability, and recovery are not. Model burst and sustained bills including proxies, logs, retention, and egress, and isolate provider APIs where migration is a real requirement.
+- **Excess privilege:** one shared function identity lets a vulnerable parser reach unrelated documents and topics. Give ingest, render, and notify separate policies and audit their trigger permissions.
 
 ### Constraint-based use / avoid
 

@@ -2,28 +2,39 @@
 
 > Part of the unified study index: [Home](../../index.md) · how to choose in [selection guide](../../guides/selection.md#3-principles).
 
-A study catalog of 110 software engineering, architecture, design, and development principles, grouped into 11 categories. Each principle has its own section with a definition, rationale, example, anti-pattern or failure mode, and related principles. Use it alongside the [pattern selection guide](../../guides/selection.md) and the architecture pages.
+A study catalog of 110 software engineering, architecture, design, and development principles, grouped into 11 categories. Each entry has a definition, rationale, concrete example, anti-pattern or failure mode, and linked related principles. Use it alongside the [canonical selection guide](../../guides/selection.md#3-principles), pattern lessons, and architecture tutorials.
 
 ## How to use this catalog
 
-- Start with the category that matches your current problem.
-- Read a principle's **Rationale** before applying it; principles trade off against each other.
-- Check the **Anti-pattern** note to recognize misuse.
-- Follow **Related** links to neighboring principles and patterns.
+Treat principles as **constraints that trade off against one another**, not universal rules. Start with a concrete decision rather than reading all 110 entries in order:
 
-## Categories
+1. Name the problem and the constraint that matters: change frequency, correctness, latency, security, feedback, or team ownership.
+2. Open the matching category and read the entry's **Example** to see decision → mechanism → consequence.
+3. Check **Anti-pattern / failure mode** and compare the linked alternatives. If two principles conflict, state which constraint wins for this case.
+4. Follow cross-pillar links for the full pattern or architecture treatment; principle entries that overlap architecture are intentionally concise summaries.
+5. Revisit the decision when the workload or team constraint changes. A principle that was premature yesterday can become appropriate with new evidence.
 
-1. [SOLID Principles](solid.md) — 1–5
-2. [General Software Design Principles](general-design.md) — 6–20
-3. [Architecture Principles](architecture.md) — 21–33
-4. [Distributed Systems Principles](distributed-systems.md) — 34–52
-5. [Performance and Resource Management Principles](performance.md) — 53–61
-6. [Security Principles](security.md) — 62–69
-7. [Testing and Quality Principles](testing.md) — 70–77
-8. [API and Protocol Design Principles](api.md) — 78–84
-9. [Development and Project Management Principles](development.md) — 85–92
-10. [Functional Programming Principles](functional.md) — 93–100
-11. [BEAM / OTP Design Principles](beam-otp.md) — 101–110
+## Choose a category by problem
+
+| Current question | Category | Useful starting contrast |
+|---|---|---|
+| What responsibility or dependency should a class/module own? | [SOLID](solid.md) (1–5) | SRP identifies a reason to change; OCP chooses a stable extension boundary |
+| How simple, explicit, or reusable should the design be? | [General Design](general-design.md) (6–20) | DRY versus KISS/YAGNI; Explicit over Implicit versus Convention over Configuration |
+| Where should architectural boundaries and dependencies live? | [Architecture](architecture.md) (21–33) | Dependency Rule and Bounded Context before choosing a named architecture |
+| What happens under delay, duplicate delivery, partition, or overload? | [Distributed Systems](distributed-systems.md) (34–52) | Strong versus Eventual Consistency; Retry versus Circuit Breaker; Backpressure versus unbounded queues |
+| Which resource is the actual bottleneck? | [Performance](performance.md) (53–61) | Measure before optimizing; Batch Processing and Resource Pooling versus Bounded Resource limits |
+| Which asset, trust boundary, or failure privilege matters? | [Security](security.md) (62–69) | Defense in Depth with Least Privilege and Fail Securely at every access decision |
+| What feedback will detect this regression quickly and deterministically? | [Testing](testing.md) (70–77) | Test Pyramid plus Test Isolation and Deterministic Testing |
+| Can consumers evolve without surprise or breakage? | [API](api.md) (78–84) | Backward Compatibility and SemVer versus Postel-style tolerance |
+| How will this change reach production and produce feedback? | [Development](development.md) (85–92) | Small Batch and Feedback Loop supported by Automation First |
+| Where do deterministic calculations end and side effects begin? | [Functional](functional.md) (93–100) | Pure Functions and Function Composition with Side Effect Isolation |
+| How should isolated processes fail, restart, and own state? | [BEAM/OTP](beam-otp.md) (101–110) | Let It Crash with Supervision Tree and Explicit State Ownership |
+
+## Resolve common principle tensions
+
+Principles frequently pull against one another. Use the [canonical tension questions](../../guides/selection.md#resolve-principle-tensions) to name which constraint wins for the current decision; for example, DRY is not an absolute command over KISS/YAGNI, and Strong Consistency is not always preferable to Eventual Consistency.
+
+The [contents at a glance](#contents-at-a-glance) below preserves the complete 1–110 index. Use it after choosing a category, not as a substitute for the rationale and trade-off discussion.
 
 ## Contents at a glance
 

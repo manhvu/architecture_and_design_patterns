@@ -12,6 +12,8 @@ Separate the model that handles writes from the model that serves reads, and per
 
 ## Structure
 
+**How to read this topology:** commands enter only the write model; accepted facts append to the immutable log; independent projectors build separate read models; queries never write or read dispute truth directly from the command side. Log retention and projection ownership are explicit.
+
 ```mermaid
 flowchart LR
   Clients -->|commands| Write[Write Model]
@@ -74,6 +76,52 @@ flowchart LR
   Customers["Customer queries"] --> SummaryDB
   Agents --> Search
 ```
+
+**How to read this timed recovery view:** one accepted evidence command becomes sequence `5`. A summary-projector failure stops its partition without blocking authoritative appends or hiding stale reads; recovery uses quarantine, fixed replay, a fresh projection, and atomic cutover.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Dispute agent
+  participant W as Command + write model
+  participant L as Immutable event log
+  participant P as Summary projector
+  participant DB as Customer summary DB
+  participant C as Customer query
+  participant R as Audit replay tool
+
+  A->>W: accept evidence D-17 expectedVersion=4
+  alt Expected version conflict
+    W--xA: reload and reject or revalidate
+    Note over W,L: no new event is appended
+  else Command valid
+    W->>L: append EvidenceAccepted seq=5
+    L->>P: deliver seq=5 at-least-once
+    alt Projector cannot apply event
+      P->>P: stop partition + quarantine + alert
+      P->>C: expose stale projection version
+      Note over W,L: authoritative appends can continue safely
+      R->>P: apply fix or upcast legacy schema
+      R->>DB: rebuild fresh projection from source range
+      P->>DB: atomically switch query cutover
+    else Projection succeeds
+      P->>P: apply idempotently + advance checkpoint atomically
+      P->>DB: update summary
+      P->>C: expose projectedThrough=5
+    end
+  end
+  opt Regulatory replay
+    R->>L: read ordered events
+    R->>R: build new view without replaying side effects
+  end
+```
+
+1. `Dispute agent` submits `D-17` with an expected aggregate version; conflict reloads or rejects without appending.
+2. The write model validates against replayed state and appends `EvidenceAccepted` sequence `5`; accepted commands are not rewritten when a projection later fails.
+3. The projector applies each event idempotently and advances its checkpoint atomically; duplicates do not double-apply state.
+4. On unknown, malformed, or projector-failing input, the partition stops and is quarantined; customer reads expose last version and freshness rather than contradictory success.
+5. Recovery fixes schema/upcasting or projector code, rebuilds from ordered history into a new store, and switches queries atomically after correctness checks.
+6. Regulatory replay constructs a new view and never resends commands or repeats customer side effects.
 
 **Failure walkthrough.** The summary projector crashes on an unknown legacy event while commands continue appending. Customer balances remain stale, retries of the same event block its partition, and a traffic spike makes the lag visible as contradictory agent and customer screens. Mitigate with additive event upcasting, idempotent projector checkpoints, quarantine plus an alerted replay procedure, and read responses that expose projection freshness; rebuild the fixed projection into a new store before switching queries atomically.
 

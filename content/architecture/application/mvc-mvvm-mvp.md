@@ -12,6 +12,8 @@ Separate user-interface concerns — what is shown, what the user does, and how 
 
 ## Structure
 
+**How to read this diagram:** every variant keeps rendering and intent in the view, but names a different coordination boundary. Arrows show contract calls, notification, or data binding; no variant permits views to own business policy or persistence.
+
 ```mermaid
 flowchart LR
   subgraph MVC["MVC"]
@@ -74,6 +76,46 @@ flowchart LR
   Feed["Real-time price feed"] --> Model
   Model --> Policy["Domain stock policy"]
 ```
+
+**How to read this timed example:** a concrete order submission and a later price event both cross one presentation boundary. The diagram uses a shared `Coordinator` label; MVC reads it as controller, MVP as presenter, and MVVM as view-model, with their respective notification/binding mechanism. Conflict, stale feed, and service failure alternatives leave the last confirmed state visible.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant V as View
+  participant P as Coordinator
+  participant M as Model
+  participant S as OrderService
+  participant F as PriceFeed
+
+  U->>V: submit ORD-17 with items
+  V->>P: submit(items, key=ORD-17)
+  P->>S: place order with idempotency key
+  alt Order accepted
+    S-->>P: accepted ORD-17
+    P->>M: record confirmed order
+    M-->>V: publish or render confirmed state
+    V-->>U: order accepted
+  else Stale version or service failure
+    S--xP: conflict or unavailable
+    P->>M: retain last confirmed state
+    M-->>V: publish stale/error state
+    V-->>U: conflict or retry action — no false success
+  end
+  opt Real-time price event
+    F->>M: feed event for visible item
+    M->>M: check sequence and conflate to latest
+    M-->>V: batched render snapshot
+    V-->>U: updated display
+  end
+```
+
+1. `User` emits intent without performing business work.
+2. `View` forwards `ORD-17` once through its platform-appropriate `Coordinator`.
+3. `OrderService` returns accepted or rejected; only accepted state updates the confirmed model.
+4. `Model` notifies the view, drives a presenter, or publishes bindable state according to variant.
+5. Feed events are sequence-checked, conflated, and batched; subscriptions are disposed and concurrent edits retain explicit conflict state.
 
 **Scaling walkthrough.** A tenfold price-event burst triggers a binding update for every cell, queues work on the mobile UI thread, and retains obsolete view-models through undisposed feed subscriptions. Screens drop frames while memory climbs, and the MVP terminal repeats individual widget updates. Mitigate by conflating updates to the latest snapshot, batching renders at a measured cadence, disposing subscriptions with screen lifecycle, and moving diff computation off the UI thread.
 

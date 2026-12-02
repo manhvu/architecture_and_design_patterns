@@ -23,8 +23,8 @@ Verify: `ls -la | grep -E "patterns|architecture|practice|principles"`
 | `docs/principles` | `../content/principles` | mdBook view of principles catalog |
 | `docs/practice` | `../content/practice` | mdBook view of capstones |
 | `docs/guides` | `../guides` | mdBook view of guides |
-| `docs/examples` | `../examples` | mdBook view of runnable examples |
-| `docs/index.md` | `../index.md` | mdBook home (mirrors root landing) |
+| `docs/examples` | `../examples` | mdBook view of runnable examples; generated gallery is not canonical prose |
+| `docs/index.md` | `../index.md` | mdBook home (kept aligned with root landing) |
 
 Verify: `find docs -type l | sort`
 
@@ -37,9 +37,12 @@ Verify: `find docs -type l | sort`
   architecture page now contains its basic recap, complex scenario, edge cases,
   and expanded failure-mode guidance. The former `*/depth/*` files and
   `DEPTH-TEMPLATE.md` are removed; their content lives in the standard page.
-- Selection guidance is canonical in `guides/selection.md` (three sections:
-  patterns, architecture, principles). Category READMEs link to it; they do not
-  maintain competing decision tables.
+- Selection guidance is canonical in `guides/selection.md` (four sections:
+  patterns, architecture, principles, practice). Category READMEs link to it;
+  they do not maintain competing decision tables.
+- `docs/SUMMARY.md` owns mdBook navigation; list each published page once.
+- Generated outputs such as `examples/gallery.md`, `site/`, and
+  `examples/rust/*/target/` are never canonical source or hand-edited prose.
 
 ## Redirect / move policy
 

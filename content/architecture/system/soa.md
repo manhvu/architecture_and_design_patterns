@@ -12,22 +12,25 @@ Expose stable business capabilities as larger, reusable enterprise services shar
 
 ## Structure
 
+**How to read this topology:** applications enter through governed service contracts, and the bus may route, translate, authenticate, and audit those calls. Only the named enterprise service writes its canonical store. The mediation layer owns technical policy and delivery evidence, never customer, payment, or inventory business truth.
+
 ```mermaid
 flowchart LR
-  AppA[App: Web Store] --> ESB[Enterprise Service Bus]
-  AppB[App: Call Center] --> ESB
-  AppC[App: Partner Portal] --> ESB
-  ESB --> S1[Service: Customer]
-  ESB --> S2[Service: Payments]
-  ESB --> S3[Service: Inventory]
-  S1 --> DB1[(Customer DB)]
-  S2 --> DB2[(Payments DB)]
-  S3 --> DB3[(Inventory DB)]
+  Store["Web store"] -->|published consumer contract| ESB["Enterprise service bus<br/>mediation deployment"]
+  CallCenter["Call center"] -->|published consumer contract| ESB
+  Partner["Partner portal"] -->|published consumer contract| ESB
+  ESB -->|routing + policy + translation| Customer["Customer service"]
+  ESB -->|routing + policy + translation| Payments["Payments service"]
+  ESB -->|routing + policy + translation| Inventory["Inventory service"]
+  Customer -->|exclusive canonical customer writes| CustomerDB[("Customer DB")]
+  Payments -->|exclusive ledger writes| PaymentsDB[("Payments DB")]
+  Inventory -->|exclusive stock writes| InventoryDB[("Inventory DB")]
+  ESB -->|audit evidence only| Audit[("Central audit archive")]
 ```
 
-**Deployment unit:** coarse-grained services plus the central bus/gateway, each operated by a platform or service team.
-**Communication:** through the central bus or managed gateway — routing, transformation, and policy enforcement happen in the middle rather than point-to-point.
-**Data ownership:** each enterprise service owns its canonical data (one customer record, one payments ledger) shared by all consuming apps.
+- **Deployment unit:** coarse business services and the clustered mediation layer deploy separately, usually with platform and service owners.
+- **Communication:** consumers use published contracts through the bus or gateway. Routing, protocol translation, and technical policy are mediated rather than improvised point to point.
+- **Data ownership:** each service owns canonical business records for all consuming applications. Canonical schemas and audit archives do not transfer that ownership to the bus.
 
 ## Rules
 
@@ -61,6 +64,8 @@ Service-oriented architecture exposes coarse business capabilities for reuse acr
 
 A manufacturing group runs a dealer portal, call center, and warranty application after several acquisitions. Customer, entitlement, and payment services provide canonical capabilities to each channel. The enterprise service bus translates legacy XML, applies access policy, and records audit events. A new partner program adds high-volume entitlement checks that need only a small subset of customer data.
 
+**How to read the topology:** each consumer uses a published contract; the bus translates, routes, applies policy, and records evidence; services retain exclusive writes to their own stores.
+
 ```mermaid
 flowchart LR
   Dealer["Dealer portal"] --> Bus["Clustered enterprise service bus"]
@@ -76,6 +81,42 @@ flowchart LR
   Bus --> Audit[("Central audit archive")]
   Bus --> Transform["XML and canonical-model transformation"]
 ```
+
+**How to read this timed scaling/failure view:** the partner uses its own translation pool and quota, while payment routes retain a separate pool. Rejected or failed partner work does not transfer payment business rules into the bus.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Partner
+  participant Bus as Clustered ESB
+  participant Adapter as Partner edge adapter
+  participant Entitlement
+  participant EntDB as Entitlement DB
+  participant Audit as Durable audit queue
+
+  Partner->>Bus: batch entitlement checks at 10x volume
+  Bus->>Bus: authenticate + enforce partner quota
+  alt Partner quota exhausted or no capacity
+    Bus--xPartner: reject overload with retry guidance
+    Note over Bus,Entitlement: separate payment route pool remains available
+  else Partner route admitted
+    Bus->>Adapter: translate XML to canonical query
+    Adapter->>Bus: minimal canonical query
+    Bus->>Entitlement: query requested subset
+    Entitlement->>EntDB: read canonical entitlements
+    EntDB-->>Entitlement: current version
+    Entitlement-->>Bus: result
+    Bus->>Audit: enqueue correlation + actor + decision
+    Bus-->>Partner: response with service-level metadata
+    Note over Audit: audit delivery does not rewrite business truth
+  end
+```
+
+1. A partner batch arrives with a published contract and correlation identifier.
+2. The bus authenticates, applies partner-only quota, translates at an edge adapter, and routes to `Entitlement`.
+3. `Entitlement` reads its canonical store and returns only requested data; the bus does not own or update it.
+4. The response returns while durable audit evidence is queued; audit lag must not silently erase or fabricate a business outcome.
+5. On overload, reject the partner or apply a documented limit without consuming a reserved payment pool; scale shared infrastructure without sacrificing critical route isolation.
 
 **Failure walkthrough.** Partner volume grows tenfold and every request performs an expensive XML-to-canonical transformation on the bus. CPU saturation delays unrelated payment calls, while a central audit queue applies further backpressure to all routes. Mitigate by autoscaling stateless bus nodes, separating partner and payment route pools, moving bulky translation into versioned edge adapters, applying per-consumer quotas, and sending audit records asynchronously with monitored durable storage.
 

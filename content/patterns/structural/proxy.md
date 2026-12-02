@@ -10,12 +10,14 @@ A gallery shows thumbnails for large photos. Loading every full image up front s
 
 ## Structure
 
+**How to read this diagram:** callers use the same `Photo` contract for either implementation. `ImageProxy` implements `Photo`, delegates actual rendering to `RealImage`, and performs access, lifecycle, single-flight loading, or caching before that delegation.
+
 ```mermaid
 flowchart LR
-  Gallery --> Photo[Photo Contract]
-  Photo --> Proxy[Image Proxy]
-  Photo --> Real[Real Image]
-  Proxy --> Real
+  Gallery["Gallery<br/>client"] -->|uses same display contract<br/>receives proxy instance| Photo["Photo<br/>subject contract"]
+  Proxy["ImageProxy<br/>lightweight stand-in"] -->|implements contract| Photo
+  Real["RealImage<br/>costly real subject"] -->|implements contract| Photo
+  Proxy -->|checks access and session<br/>loads once then delegates| Real
 ```
 
 - Subject (Photo) — the shared display contract.
@@ -45,6 +47,45 @@ methods and loads the real value on first property access. Authorization is
 checked before the fetch, and successful initialization is reused within the
 session. This delays expensive work, but the boundary between an in-memory
 property and a database operation must remain visible to performance tooling.
+
+**How to read this sequence:** `Gallery` never names `RealImage`. The first `display` call may enter `RealImage`, while later calls use an atomically published cached value. Alternative branches show failure before any hidden work is performed or cached value is published.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant G as Gallery
+  participant P as ImageProxy
+  participant R as RealImage
+  participant S as DocumentStore
+
+  G->>P: display(photo.png)
+  alt Session closed or read not allowed
+    P--xG: lifecycle or access error
+    Note over P,S: no hidden session and no store read
+  else First authorized access
+    P->>S: single-flight load(photo.png)
+    alt Loading fails
+      S--xP: load error
+      P--xG: controlled retryable or terminal failure
+      Note over P: no partially filled document is published
+    else Load succeeds
+      S-->>P: document
+      P->>P: atomically publish initialized real subject
+      P->>R: display(cached document)
+      R-->>G: rendered output
+    end
+  end
+  G->>P: display(photo.png) again
+  P->>R: display(cached document)
+  R-->>G: rendered output without another store read
+```
+
+1. `Gallery` calls `display` through `Photo` and receives an `ImageProxy` instance.
+2. The proxy checks session lifetime and authorization before any hidden repository access.
+3. On first access, one caller performs a bounded load; concurrent callers wait for the same complete initialization instead of observing partial state.
+4. Successful initialization is atomically published once; later calls delegate to `RealImage` without another load. Failure leaves no partial cache and follows an explicit retryable or terminal result.
+
+**Scenario handoff:** in the introductory gallery, `Photo` is the contract and `Gallery` is the caller; in the ORM version, `Photo` maps to the document contract, `Gallery` to `ORM session`, `ImageProxy` to `DocumentProxy`, `RealImage` to the preferences document, and `DocumentStore` to `Repository`. Both preserve one contract and lifecycle, but the ORM adds authorization and exposes database work to performance tooling.
 
 **Edge cases**
 
@@ -100,13 +141,13 @@ Links to runnable code (same scenario, four languages):
 - `examples/go/proxy/`
 - `examples/rust/proxy/`
 
-Expected outcome: 5 lines — lazy load, reused document, single-flight, session-closed failure, terminal failure.
+Expected outcome: each language trace proves lazy first access, reuse without another load, atomic single-flight initialization, controlled loading failure, and session-closed or lifecycle failure; wording and line counts vary.
 
 Rendered output and source: [Example Gallery](../../examples/gallery.md#proxy).
 ## Anti-pattern / Failure Mode
 
-- Misuse: A proxy that duplicates the subject's logic instead of delegating.
-- Review signal: Proxies stacked so latency and failure modes are opaque.
+- **Misuse:** a proxy duplicates subject logic instead of delegating it, hiding work outside the visible boundary.
+- **Review signal:** proxies are stacked so latency and failure modes become opaque.
 
 - **Misuse symptom:** Proxies surround every property and repository call, making
   routine object access perform hidden queries, authorization changes, or remote

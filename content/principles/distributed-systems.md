@@ -1,235 +1,267 @@
 # Distributed Systems Principles
 
+Use these entries together rather than as isolated rules: timeouts bound waiting, retries handle selected transient failures, idempotency makes those retries safe, circuit breakers reduce load during sustained failure, and consistency choices determine what answers are acceptable.
+
 ## 34. CAP Theorem
 
-**Definition.** Under network partition, a distributed system must trade off between consistency and availability; it cannot guarantee both.
+**Definition.** During a network partition, a distributed data system cannot guarantee both linearizable consistency and availability for every request; it must reject or delay some work, or allow divergent answers.
 
-**Rationale.** Partitions are inevitable, so the choice is which property to sacrifice. Understanding CAP prevents false expectations and guides deliberate design per use case.
+**Rationale.** When two replicas cannot communicate, accepting writes on both sides lets their states diverge, while refusing one side's writes preserves the chosen consistency guarantee by sacrificing availability for those requests. CAP applies specifically to partition behavior, not a general permission to abandon one property everywhere.
 
-**Example.** A shopping cart may favor availability (accept writes during partition) while inventory favors consistency (refuse conflicting updates).
+**Example.** Two regions each see inventory `stock=1` but cannot communicate. A consistency-preferring system allows only the authoritative region to sell the item and rejects the other region's order. An availability-preferring system accepts both orders locally, then must reconcile an oversell. The decision changes the user-visible outcome: rejection now versus a later cancellation or compensation.
 
-**Anti-pattern / failure mode.** Assuming a distributed database gives strong consistency and high availability under partitions. Review signal: "we never lose data" claims without partition handling.
+**Anti-pattern / failure mode.** Claiming strong consistency and full availability during partitions. Review signal: no rule for which writes are rejected, delayed, or reconciled when regions lose contact.
 
-**Related.** PACELC (#35), Eventual Consistency (#36), Strong Consistency (#37).
+**Related.** [PACELC](#35-pacelc-principle), [Eventual Consistency](#36-eventual-consistency), [Strong Consistency](#37-strong-consistency).
 
 ## 35. PACELC Principle
 
-**Definition.** Consider latency versus consistency during normal operation, alongside the partition trade-offs of CAP.
+**Definition.** PACELC extends the partition choice with normal operation: if there is a partition, choose availability or consistency; else choose lower latency or stronger consistency.
 
-**Rationale.** Even without partitions, strong consistency costs latency. PACELC reminds designers to optimize the common case, not only failure modes.
+**Rationale.** Synchronous coordination can provide fresher answers even without a failure, but it adds round trips and tail latency. PACELC therefore forces teams to evaluate both incident behavior and the cost paid on every normal request.
 
-**Example.** A read replica may serve slightly stale data to keep latency low, accepting occasional staleness.
+**Example.** A product page uses an asynchronous regional replica and returns within 40 ms, but a just-edited description can be stale for two seconds. A checkout inventory check instead waits 120 ms for synchronous quorum agreement because stale stock could authorize an invalid sale. The different latency budgets follow from different correctness needs.
 
-**Anti-pattern / failure mode.** Tuning only for partition scenarios while ignoring everyday latency. Review signal: high p99 latency from synchronous consensus on every read.
+**Anti-pattern / failure mode.** Designing only for partition incidents while paying unnecessary consensus latency on every read. Review signal: no measured staleness allowance or p99 budget distinguishes read classes.
 
-**Related.** CAP (#34), Eventual Consistency (#36).
+**Related.** [CAP](#34-cap-theorem), [Eventual Consistency](#36-eventual-consistency), [Strong Consistency](#37-strong-consistency).
+
+**How to read the decision view:** the first branch applies only during lost communication; the second addresses normal-request trade-offs. The examples are choices with consequences, not permanent labels for an entire database.
+
+```mermaid
+flowchart TD
+  Start["Replica or coordinator decision"] --> Partition{"Can the required replicas<br/>communicate now?"}
+  Partition -->|No: partition| CP["Reject or delay conflicting work<br/>preserve chosen consistency"]
+  Partition -->|No: partition| AP["Accept divergent local work<br/>preserve availability; reconcile later"]
+  Partition -->|Yes: normal operation| Need{"Is a stale answer<br/>unsafe for this operation?"}
+  Need -->|Yes: inventory or rights| Sync["Coordinate synchronously<br/>pay latency for fresher agreement"]
+  Need -->|No: profile or product copy| Async["Serve local or asynchronous replica<br/>meet latency target; expose staleness"]
+  CP --> OutcomeCP["Outcome: some users cannot write"]
+  AP --> OutcomeAP["Outcome: conflict resolution required"]
+  Sync --> OutcomeSync["Outcome: fresher answer, higher p99"]
+  Async --> OutcomeAsync["Outcome: faster answer, bounded staleness"]
+```
 
 ## 36. Eventual Consistency
 
-**Definition.** Replicas converge when updates stop and communication resumes; temporary divergence is accepted.
+**Definition.** Replicas converge after updates stop and communication resumes, while allowing temporary divergence before convergence.
 
-**Rationale.** Strong consistency across partitions is expensive or impossible. Eventual consistency trades immediate correctness for availability and performance, suitable for many workloads.
+**Rationale.** Accepting local writes and asynchronous replication keeps work available and fast, but readers must tolerate a convergence window. The mechanism shifts work from immediate coordination to conflict handling, versioning, and stale-read design.
 
-**Example.** A user's profile update appears on one server now and on others within seconds.
+**Example.** A user changes their display name in region A. Region B serves the old name for two seconds, then applies the same versioned update and converges. If the user must see their own edit immediately, the API routes that user's reads to the writer or returns the accepted local version instead of pretending all replicas are current.
 
-**Anti-pattern / failure mode.** Assuming "eventual" means "instant"; building features that require immediate global visibility on eventually consistent data. Review signal: race conditions and stale reads in critical paths.
+**Anti-pattern / failure mode.** Interpreting “eventual” as instantaneous or using unreconciled replicas for money, permissions, or stock decisions. Review signal: no convergence metric, conflict rule, or read-your-writes path.
 
-**Related.** Strong Consistency (#37), Idempotency (#38).
+**Related.** [Strong Consistency](#37-strong-consistency), [PACELC](#35-pacelc-principle), [Idempotency](#38-idempotency-principle).
 
 ## 37. Strong Consistency
 
-**Definition.** Operations behave as if executed atomically in a globally consistent order; all observers see the same state.
+**Definition.** Operations behave as if they occur atomically in one globally consistent order, so successful reads observe the required latest state rather than an independently divergent replica.
 
-**Rationale.** Some domains (money, inventory, rights) cannot tolerate divergence. Strong consistency provides a single source of truth at the cost of latency and availability under partitions.
+**Rationale.** Money, inventory, and access rights can make conflicting answers unsafe. Coordination or a single authoritative writer prevents those conflicts, but adds latency and can reject work when the required participants cannot agree.
 
-**Example.** A bank transfer must reflect immediately across all accounts; stale reads are unacceptable.
+**Example.** A transfer commits both ledger entries through one authoritative consensus-backed transaction. Only after commitment does the API report success, so a subsequent balance check cannot treat an uncommitted transfer as complete. During loss of quorum, the API returns retryable unavailability rather than two conflicting balances.
 
-**Anti-pattern / failure mode.** Using strong consistency everywhere, hurting performance and availability for data that doesn't need it. Review signal: synchronous cross-region calls on every request.
+**Anti-pattern / failure mode.** Applying the strongest coordination to every profile view and analytics read. Review signal: cross-region synchronous calls on low-risk reads with no correctness requirement that justifies their p99 cost.
 
-**Related.** CAP (#34), Eventual Consistency (#36), Single Writer (#46).
+**Related.** [CAP](#34-cap-theorem), [Eventual Consistency](#36-eventual-consistency), [Single Writer](#46-single-writer-principle).
 
 ## 38. Idempotency Principle
 
-**Definition.** Repeating an operation produces the same effect as performing it once; design operations so retries are safe.
+**Definition.** Repeating the same logical operation produces the same business effect as performing it once.
 
-**Rationale.** Networks fail and clients retry; non-idempotent operations cause duplicates (double charges, duplicate messages). Idempotency makes retries safe and systems resilient.
+**Rationale.** A timeout leaves the client unsure whether the server committed, so safe retries need a stable identity and stored outcome. Deduplication turns an ambiguous network result into a repeatable application result.
 
-**Example.** A payment API accepts an idempotency key; repeating the same request returns the original result instead of charging again.
+**Example.** A payment client sends key `checkout-847` for a $40 authorization. The first request commits but its response is lost; the retry returns the original authorization instead of charging again. Reusing the key with a different amount is rejected as a key conflict rather than silently charging a different operation.
 
-**Anti-pattern / failure mode.** POST endpoints that create a new record on every call, including retries. Review signal: duplicate rows after network hiccups.
+**Anti-pattern / failure mode.** Generating a new idempotency key on every attempt or deduplicating only in volatile memory. Review signal: duplicate charges after restart, or keys that are not scoped to an actor and operation.
 
-**Related.** At-Least-Once Delivery (#43), Exactly-Once Processing (#45).
+**Related.** [Retry with Backoff](#42-retry-with-backoff), [At-Least-Once Delivery](#43-at-least-once-delivery), [Exactly-Once Processing](#45-exactly-once-processing-semantics).
 
 ## 39. Bulkhead Principle
 
-**Definition.** Isolate failures to prevent cascading failures; partition resources so one failing part cannot exhaust the whole.
+**Definition.** Partition resources so one slow or failing dependency cannot exhaust every worker, connection, queue, or tenant.
 
-**Rationale.** Shared resource pools let one slow dependency starve others. Bulkheads contain the blast radius by giving each component its own limits.
+**Rationale.** A shared pool couples failure domains: one dependency that stops responding can occupy all workers and starve unrelated calls. Independent pools and queues bound that blast radius.
 
-**Example.** Separate thread pools per downstream service so a slow service doesn't exhaust the pool used by others.
+**Example.** A web service reserves 20 connections for payments and 10 for recommendations, each with a bounded queue. When recommendations stall, only its 10-connection pool fills; payment calls still have capacity, though excess recommendation requests are rejected quickly.
 
-**Anti-pattern / failure mode.** A single shared thread/connection pool for all downstream calls. Review signal: one slow dependency takes down the whole service.
+**Anti-pattern / failure mode.** Separate pools with unlimited queues or nested calls that still share one unbounded executor. Review signal: one dependency's latency raises resource usage for every endpoint.
 
-**Related.** Fault Isolation (#49), Circuit Breaker (#40).
+**Related.** [Fault Isolation](#49-fault-isolation-principle-distributed-services), [Circuit Breaker](#40-circuit-breaker-pattern), [Backpressure](#48-backpressure-principle).
 
 ## 40. Circuit Breaker Pattern
 
-**Definition.** Stop repeatedly calling failing services; open the circuit after repeated failures and retry only after a cooldown.
+**Definition.** Stop calling a dependency after sustained failures, then allow limited probes after a cooldown to decide whether recovery has occurred.
 
-**Rationale.** Hammering a failing dependency wastes resources and slows recovery. A circuit breaker fails fast, giving the dependency time to recover.
+**Rationale.** Repeated calls to an unavailable dependency consume local resources and slow its recovery. Failing fast during the open state protects both sides; a half-open probe restores traffic only after evidence of recovery.
 
-**Example.** After 5 consecutive failures, return a cached/fallback response for 30 seconds before probing again.
+**Example.** After 5 qualifying failures within 10 seconds, a breaker opens for 30 seconds and returns an explicit unavailable result. It then permits one probe: success closes the breaker and restores calls, while failure reopens it for another cooldown. Validation errors do not count as dependency-health failures.
 
-**Anti-pattern / failure mode.** Infinite retries with no backoff; or breakers that never reset. Review signal: retry storms during outages.
+**Anti-pattern / failure mode.** Retrying through an open breaker, never probing again, or letting many half-open probes create a new burst. Review signal: fallback behavior is undefined or breaker metrics cannot distinguish open, half-open, and closed decisions.
 
-**Related.** Timeout (#41), Retry with Backoff (#42), Bulkhead (#39).
+**How to read this lifecycle:** normal calls begin closed, qualifying failures open the circuit, and only a successful limited probe restores the closed state.
+
+```mermaid
+stateDiagram-v2
+  state "Closed: calls allowed" as Closed
+  state "Open: fail fast during cooldown" as Open
+  state "Half-open: limited recovery probe" as HalfOpen
+  [*] --> Closed
+  Closed --> Open: qualifying failure threshold reached
+  Open --> HalfOpen: cooldown expires
+  HalfOpen --> Closed: probe succeeds
+  HalfOpen --> Open: probe fails; restart cooldown
+```
+
+**Related.** [Timeout](#41-timeout-principle), [Retry with Backoff](#42-retry-with-backoff), [Bulkhead](#39-bulkhead-principle).
 
 ## 41. Timeout Principle
 
-**Definition.** Every remote operation should have an appropriate timeout; bound waiting so a slow dependency cannot stall callers indefinitely.
+**Definition.** Bound how long a caller waits for a remote operation, including connection, response, and overall deadline budgets.
 
-**Rationale.** Unbounded waits tie up resources and cascade delays. Timeouts convert indefinite stalls into handled failures.
+**Rationale.** Unbounded waiting ties up workers and propagates latency upstream. A deadline converts a stalled dependency into a controlled outcome and tells retries how much time remains.
 
-**Example.** Set a 2-second timeout on an HTTP call; on timeout, return a fallback or error.
+**Example.** A request has a 500 ms end-to-end budget. It allows 100 ms to connect and 250 ms for a downstream response, leaving time to return a marked-stale cache entry before the caller's deadline. A single fixed two-second timeout would not fit this request's budget.
 
-**Anti-pattern / failure mode.** Default or no timeouts on HTTP/DB calls; timeouts longer than the user's patience. Review signal: threads stuck in "waiting" state.
+**Anti-pattern / failure mode.** Infinite client defaults, a downstream timeout longer than the caller's deadline, or retries whose combined waits exceed the budget. Review signal: threads remain blocked after the user-facing request has already timed out.
 
-**Related.** Circuit Breaker (#40), Retry with Backoff (#42).
+**Related.** [Circuit Breaker](#40-circuit-breaker-pattern), [Retry with Backoff](#42-retry-with-backoff), [Bulkhead](#39-bulkhead-principle).
 
 ## 42. Retry with Backoff
 
-**Definition.** Retry transient failures with increasing delays; add jitter to avoid thundering herds.
+**Definition.** Retry only transient failures, with increasing randomized delays, a bounded attempt count, and an overall deadline.
 
-**Rationale.** Transient failures often resolve quickly; immediate retries can overwhelm a recovering service. Backoff gives time; jitter spreads load.
+**Rationale.** Immediate synchronized retries can overload a recovering dependency. Backoff gives it time, jitter spreads attempts, and idempotency ensures that repeating an ambiguous request does not repeat its business effect.
 
-**Example.** Retry up to 3 times with exponential backoff (100ms, 400ms, 1600ms) plus random jitter.
+**Example.** With a stable key `charge-91`, attempt 1 times out after 200 ms, attempt 2 receives a transient 503 after a 100 ms-plus-jitter delay, and attempt 3 succeeds after a 200 ms-plus-jitter delay. All attempts reuse the key and fit within the caller deadline; a 422 validation response stops immediately with no retry.
 
-**Anti-pattern / failure mode.** Tight retry loops with no delay; retrying non-transient errors. Review signal: load spikes after a brief outage.
+**Anti-pattern / failure mode.** Retrying permanent errors, changing idempotency keys, nesting independent retry loops, or omitting jitter. Review signal: attempt multiplication and synchronized load spikes during recovery.
 
-**Related.** Timeout (#41), Idempotency (#38).
+**Related.** [Timeout](#41-timeout-principle), [Idempotency](#38-idempotency-principle), [Circuit Breaker](#40-circuit-breaker-pattern).
 
 ## 43. At-Least-Once Delivery
 
-**Definition.** Messages are delivered one or more times; pair with idempotent consumers to handle duplicates safely.
+**Definition.** Messages may be delivered one or more times, so duplicates are normal and consumers must make repeated processing safe.
 
-**Rationale.** Guaranteeing exactly once is costly; at-least-once is achievable and sufficient if consumers are idempotent. It favors liveness over strict deduplication.
+**Rationale.** Acknowledgment loss and redelivery preserve liveness when exactly-once transport is unavailable, but they move duplicate handling into the consumer's state and side-effect boundaries.
 
-**Example.** A message queue redelivers unacked messages; the consumer dedupes by message id.
+**Example.** A queue redelivers message `m-18` after a consumer commits its ledger entry but before the broker receives the acknowledgment. The second attempt finds `m-18` in the transactional inbox and acknowledges without posting another entry.
 
-**Anti-pattern / failure mode.** Assuming at-least-once means exactly once, leading to duplicate processing. Review signal: side effects applied multiple times.
+**Anti-pattern / failure mode.** Acknowledging before committing, or assuming a broker feature alone removes duplicate business effects. Review signal: duplicate rows or external calls after consumer restarts.
 
-**Related.** Idempotency (#38), At-Most-Once (#44), Exactly-Once (#45).
+**Related.** [Idempotency](#38-idempotency-principle), [At-Most-Once Delivery](#44-at-most-once-delivery), [Exactly-Once Processing](#45-exactly-once-processing-semantics).
 
 ## 44. At-Most-Once Delivery
 
-**Definition.** Messages are delivered zero or one time; accept possible loss in exchange for no duplicates.
+**Definition.** Messages are delivered zero or one time: duplicates are avoided by acknowledging or dropping before processing guarantees are established, but loss is possible.
 
-**Rationale.** Some workloads (metrics, best-effort notifications) prefer no duplicates over guaranteed delivery. At-most-once is simpler and cheaper.
+**Rationale.** Fire-and-forget delivery reduces coordination and deduplication work for data whose loss is acceptable. It is a deliberate reliability trade-off, not a cheaper substitute for durable delivery.
 
-**Example.** Fire-and-forget analytics events that may be dropped but never duplicated.
+**Example.** A best-effort metrics agent emits a latency sample without waiting for acknowledgment. A process crash can lose that sample, while dashboards remain correct about received samples; order or payment events would instead require durable retry and idempotent consumption.
 
-**Anti-pattern / failure mode.** Using at-most-once for critical data (orders, payments). Review signal: silent data loss in important flows.
+**Anti-pattern / failure mode.** Using fire-and-forget for critical records. Review signal: monitoring cannot distinguish missing data from inactivity, and no loss budget justifies the gap.
 
-**Related.** At-Least-Once (#43), Exactly-Once (#45).
+**Related.** [At-Least-Once Delivery](#43-at-least-once-delivery), [Exactly-Once Processing](#45-exactly-once-processing-semantics).
 
 ## 45. Exactly-Once Processing Semantics
 
-**Definition.** Ensure effects are applied once within a defined system boundary, usually via idempotency plus deduplication rather than true once-only delivery.
+**Definition.** Apply each logical effect once within a stated boundary, usually through transactional deduplication and idempotent outputs rather than once-only network delivery.
 
-**Rationale.** True exactly-once delivery is generally impossible; exactly-once processing is achievable within a boundary using idempotent operations and transactional state. It matters for financial and inventory correctness.
+**Rationale.** Retries can repeat delivery, but a consumer transaction can atomically record the event ID, apply state changes, and checkpoint progress. Outside that boundary, external side effects still need their own idempotency or reconciliation.
 
-**Example.** Process a payment within a transaction that records the processed message id; replaying the message is a no-op.
+**Example.** A payment consumer processes `evt-7` by inserting a unique inbox record and ledger entry in one database transaction. A replay finds the existing record and produces no new entry. An email sent outside that transaction still requires a provider idempotency key because the database cannot roll it back.
 
-**Anti-pattern / failure mode.** Claiming "exactly once" from a broker alone without idempotent consumers. Review signal: duplicates after consumer restarts.
+**Anti-pattern / failure mode.** Advertising “exactly once” without naming the boundary. Review signal: deduplication and side effects commit separately, or third-party calls have no duplicate-protection mechanism.
 
-**Related.** Idempotency (#38), At-Least-Once (#43).
+**Related.** [Idempotency](#38-idempotency-principle), [At-Least-Once Delivery](#43-at-least-once-delivery).
 
 ## 46. Single Writer Principle
 
-**Definition.** Assign one authoritative writer for a given piece of state; avoid concurrent writes to the same data.
+**Definition.** Assign one authoritative writer for a given aggregate, key, or partition so conflicting writes have a clear serialization point.
 
-**Rationale.** Concurrent writers cause conflicts and require locking or merge logic. A single writer simplifies consistency and reasoning.
+**Rationale.** Concurrent independent writers require locks, consensus, or conflict merging. Routing writes for the same state through one owner simplifies ordering and makes authority observable.
 
-**Example.** Only the order service writes to the orders table; other services read replicas or events.
+**Example.** Every command for order `O-9` routes to the order owner, which validates and appends sequence `18` before `19`. Reporting services consume events or read replicas but never update the order row directly, so their writes cannot overwrite the authoritative sequence.
 
-**Anti-pattern / failure mode.** Multiple services writing to the same table directly. Review signal: lock contention and lost updates.
+**Anti-pattern / failure mode.** Multiple services update the same row with last-write-wins behavior. Review signal: lost updates, lock contention, or no service that can state the authoritative write sequence.
 
-**Related.** Strong Consistency (#37), Leader Election (#47).
+**Related.** [Strong Consistency](#37-strong-consistency), [Leader Election](#47-leader-election-principle).
 
 ## 47. Leader Election Principle
 
-**Definition.** Select a coordinator to manage distributed operations; use consensus or a lock service to agree on the leader.
+**Definition.** Use consensus or an equivalent coordination mechanism to choose one coordinator for a bounded responsibility, with failover and fencing against stale leaders.
 
-**Rationale.** Some tasks (scheduled jobs, partition assignment) need a single coordinator. Leader election provides that without manual assignment, with automatic failover.
+**Rationale.** Scheduled jobs and partition assignment often need one active coordinator. Election replaces manual failover, but a paused former leader can still believe it owns the role unless every action carries a checked generation or fencing token.
 
-**Example.** A cluster elects a leader to run a nightly reconciliation job; on failure, a new leader is elected.
+**Example.** Node B wins term `12` for nightly reconciliation and includes that fencing token when writing. After node A recovers from a pause with term `11`, the storage layer rejects its writes, preventing two leaders from running the same batch.
 
-**Anti-pattern / failure mode.** Hardcoding a primary node with no failover; split-brain leaders. Review signal: manual failover procedures or duplicate job runs.
+**Anti-pattern / failure mode.** A hard-coded primary, or leader election without fencing. Review signal: split-brain job runs or stale leaders can still write after losing leadership.
 
-**Related.** Single Writer (#46), Fault Isolation (#49).
+**Related.** [Single Writer](#46-single-writer-principle), [Fault Isolation](#49-fault-isolation-principle-distributed-services).
 
 ## 48. Backpressure Principle
 
-**Definition.** Control incoming workloads according to processing capacity; push back on producers instead of unbounded buffering.
+**Definition.** Propagate capacity limits upstream so producers slow, reject, or shed work before buffers and latency grow without bound.
 
-**Rationale.** Unbounded queues grow until memory exhausts. Backpressure propagates capacity limits upstream, keeping the system stable under load.
+**Rationale.** A consumer cannot become faster merely by queuing more input. Bounded queues and explicit capacity signals protect memory and make overload visible at the producer decision point.
 
-**Example.** A stream consumer signals the producer to slow down when its buffer is full.
+**Example.** A stream worker has a 1,000-item bounded buffer. At 80% occupancy it requests a lower producer rate; at full capacity the producer returns a retryable overload response instead of allocating another unbounded queue. Latency and dropped-work metrics expose the degradation.
 
-**Anti-pattern / failure mode.** Unbounded in-memory queues that grow until OOM. Review signal: memory growth under load, long queue latency.
+**Anti-pattern / failure mode.** Unbounded in-memory queues or accepting every request until out-of-memory termination. Review signal: queue age and memory rise together with no upstream rejection or rate signal.
 
-**Related.** Bounded Resource (#58), Graceful Degradation (#50).
+**Related.** [Bounded Resource](performance.md#58-bounded-resource-principle), [Graceful Degradation](#50-graceful-degradation), [Bulkhead](#39-bulkhead-principle).
 
 ## 49. Fault Isolation Principle (Distributed Services)
 
 > Distributed-services scope — for process supervision see [Fault Isolation (BEAM supervision)](beam-otp.md#102-fault-isolation-beamotp-supervision).
 
-**Definition.** Prevent failures in one component from propagating to others; contain errors within well-defined boundaries.
+**Definition.** Contain failures within explicit service, resource, and data boundaries so one component's fault does not cascade through the whole system.
 
-**Rationale.** A single failing component should not take down the system. Isolation limits impact and preserves partial functionality.
+**Rationale.** Shared failure domains let a small outage become a total outage. Timeouts, bulkheads, independent data ownership, and degraded paths limit propagation and preserve useful functionality.
 
-**Example.** A failing recommendation service returns defaults instead of failing the whole page.
+**Example.** When recommendations exceed their connection-pool budget, only that endpoint sheds load; the product page omits recommendations and continues serving product details. Payment and order writes use separate pools and are not blocked by the recommendation outage.
 
-**Anti-pattern / failure mode.** Shared process/crash domains where one bug kills everything. Review signal: full outages from minor component failures.
+**Anti-pattern / failure mode.** Shared executors, credentials, schemas, and crash domains reconnect supposedly isolated services. Review signal: a minor dependency outage produces full-site failure.
 
-**Related.** Bulkhead (#39), Graceful Degradation (#50), Fault Isolation (BEAM) (#102).
+**Related.** [Bulkhead](#39-bulkhead-principle), [Graceful Degradation](#50-graceful-degradation), [Fault Isolation (BEAM)](beam-otp.md#102-fault-isolation-beamotp-supervision).
 
 ## 50. Graceful Degradation
 
-**Definition.** Maintain partial functionality when some components fail; serve what you can instead of failing entirely.
+**Definition.** Preserve explicitly selected partial functionality when a dependency fails, with visible quality or freshness limits.
 
-**Rationale.** Users prefer degraded service over total failure. Designing fallbacks keeps the system useful during incidents.
+**Rationale.** Not every feature has equal criticality. Defining fallback behavior in advance keeps the core user task available while preventing a minor outage from becoming a total failure.
 
-**Example.** When the search service is down, show cached results or a simplified list instead of an error page.
+**Example.** If search is unavailable, the catalog serves a cached category page marked “results updated five minutes ago” and still allows viewing product details. It does not silently claim the cached inventory is current; checkout follows its separate authoritative availability path.
 
-**Anti-pattern / failure mode.** All-or-nothing endpoints that fail the whole request if any dependency fails. Review signal: minor dependency outages cause full outages.
+**Anti-pattern / failure mode.** All-or-nothing endpoints, or fallbacks that hide stale or unauthorized data. Review signal: users cannot tell which functionality is degraded or operators cannot measure fallback activation.
 
-**Related.** Fault Isolation (#49), Circuit Breaker (#40).
+**Related.** [Fault Isolation](#49-fault-isolation-principle-distributed-services), [Circuit Breaker](#40-circuit-breaker-pattern), [Backpressure](#48-backpressure-principle).
 
 ## 51. Event Sourcing Principle
 
-> Canonical treatment: [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md). This entry is a summary — see the canonical page for log design, projections, and trade-offs.
+> Canonical treatment: [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md). This entry summarizes the principle; the canonical page covers log design, projections, and operational trade-offs.
 
-**Definition.** Store state changes as an append-only sequence of events; derive current state by replaying events.
+**Definition.** Store authoritative state changes as an append-only event sequence and derive current state by replaying that sequence.
 
-**Rationale.** An event log provides a complete audit trail and lets you rebuild state, replay history, or create new projections. It shifts storage from "current state" to "what happened."
+**Rationale.** The log preserves how state evolved, enabling audit and new projections. It replaces a single current-row snapshot with schema evolution, ordering, replay, and projection-management responsibilities.
 
-**Example.** An account balance is computed by replaying deposit/withdrawal events.
+**Example.** Starting from `100`, events `Deposit(25)` and `Withdraw(40)` replay to balance `85`. A new reporting projection can rebuild that result from the same ordered events without rerunning the original deposit or withdrawal commands.
 
-**Anti-pattern / failure mode.** Mutating state in place with no history; or storing events without a clear schema/evolution plan. Review signal: inability to answer "how did we get here?"
+**Anti-pattern / failure mode.** Appending events without stable schemas or replay ownership, then being unable to explain or rebuild state. Review signal: projections disagree and no sequence or rebuild procedure identifies the correct history.
 
-**Related.** CQRS (#52), Single Source of Truth (#90), canonical [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md).
+**Related.** [CQRS](#52-cqrs-command-query-responsibility-segregation), [Single Source of Truth](development.md#90-single-source-of-truth-ssot), canonical [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md).
 
 ## 52. CQRS (Command Query Responsibility Segregation)
 
-> Canonical treatment: [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md). This entry is a summary — see the canonical page for read/write separation and when to combine with Event Sourcing.
+> Canonical treatment: [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md). This entry summarizes read/write separation and when Event Sourcing is relevant.
 
-**Definition.** Separate write and read models; optimize each side independently for its workload.
+**Definition.** Separate the model that validates and commits writes from models optimized for queries, with explicit synchronization and freshness semantics.
 
-**Rationale.** Read and write workloads differ; a single model compromises both. Separation lets reads be fast/denormalized and writes be normalized/validated.
+**Rationale.** Complex write invariants and high-volume read shapes can conflict. Separate models let each optimize for its job, but introduce projection lag and another consistency boundary that simple CRUD may not justify.
 
-**Example.** Commands update a normalized write store; queries read from a denormalized read model updated via events.
+**Example.** A command updates authoritative order state and emits version `42`; a denormalized order-history projection later applies version `42` and reports its processed version to readers. A user can therefore distinguish an accepted write from a read view that is still at version `41`.
 
-**Anti-pattern / failure mode.** Applying CQRS to simple CRUD where one model suffices, adding complexity without benefit. Review signal: duplicated models with no performance or scaling need.
+**Anti-pattern / failure mode.** Creating dual models for basic CRUD without a scaling or query need. Review signal: extra projections and lag handling exist but no measured workload requires them.
 
-**Related.** Event Sourcing (#51), Separation of Concerns (#9), canonical [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md).
+**Related.** [Event Sourcing](#51-event-sourcing-principle), [Separation of Concerns](general-design.md#9-separation-of-concerns-soc), canonical [CQRS & Event Sourcing](../architecture/system/cqrs-event-sourcing.md).

@@ -12,18 +12,21 @@ One codebase, one executable, one deployment: the whole system ships and runs as
 
 ## Structure
 
+**How to read this topology:** every request enters the same deployable, and arrows between modules are in-process calls. All modules may use the shared data-access contract, but none deploys, scales, or owns a database independently.
+
 ```mermaid
 flowchart TB
-  Clients --> App[Single Application]
-  App --> UI[UI Module]
-  App --> Logic[Business Logic Module]
-  App --> DataAccess[Data Access Module]
-  DataAccess --> DB[(Shared Database)]
+  Clients["Clients"] -->|single external entry point| App["Single application<br/>one deployable artifact"]
+  App -->|in-process call| UI["UI module"]
+  App -->|in-process call| Logic["Business logic module"]
+  UI -->|allowed application call| Logic
+  Logic -->|allowed persistence contract| DataAccess["Data-access module"]
+  DataAccess -->|shared application writes| DB[("Shared database")]
 ```
 
-**Deployment unit:** one artifact (single binary, container, or package) replicated as a whole.
-**Communication:** in-process function calls between modules; external clients use one entry point.
-**Data ownership:** a single shared database owned by the whole application.
+- **Deployment unit:** one binary, container, or package; every replica runs every module.
+- **Communication:** modules call one another in process, while external clients use one application entry point.
+- **Data ownership:** the application owns one shared database. Module-level ownership requires additional discipline and is not supplied by this topology.
 
 ## Rules
 
@@ -48,28 +51,83 @@ checkout.place_order() -> data-access.save(order)
 
 ## Basic Recap
 
-A monolith packages its user interface, business capabilities, and data access into one deployable application. Internal calls remain in-process and modules commonly share one database. Replicas run the same artifact, which keeps deployment, transactions, and debugging comparatively simple. The pattern trades independent scaling and fault isolation for low operational overhead.
+The architecture makes the application process the unit of release, capacity, and failure. Local calls and shared transactions keep everyday change inexpensive, but resource isolation stops at that process boundary: extra capacity contains idle features too, and a runtime fault can remove unrelated capabilities together.
 
 ## Complex Scenario
 
-A municipal permitting system runs applicant pages, staff review, payments, and monthly compliance reports in one application. Most requests are short, but a year-end report scans permit history and builds large in-memory summaries. The same database and runtime serve every workload. The operations team must absorb reporting demand without turning the whole product into separate services.
+A municipal permitting system runs applicant pages, staff review, payments, and monthly compliance reports in one application. Most requests are short, but a year-end report scans permit history and builds large summaries. At 09:00, scheduler request `R-88` coincides with a tenfold report burst while applicant `P-17` must still be accepted. The team wants to preserve request capacity without immediately splitting domain services.
+
+### Topology and ownership
+
+**How to read this topology:** request-only and report-only routing select roles for replicas of the *same* artifact, not different deployables. Each role has a bounded database pool, but all roles share the primary database and document store; no module can be scaled or recovered alone.
 
 ```mermaid
 flowchart TB
-  Applicants["Applicants"] --> LB["Load balancer"]
-  Staff["Permit staff"] --> LB
-  LB --> App1["Permit application replica A"]
-  LB --> App2["Permit application replica B"]
-  App1 --> Modules["UI, review, payments, reporting modules"]
-  App2 --> Modules
-  Modules --> DB[("Primary permit database")]
-  Modules --> Files[("Document storage")]
-  Reporter["Scheduled report trigger"] --> Modules
+  Applicants["Applicants"] -->|permit submissions| LB["Load balancer<br/>role-based routing"]
+  Staff["Permit staff"] -->|review and payments| LB
+  Scheduler["Report scheduler"] -->|report requests| LB
+  LB -->|reserved request capacity| WebA["Permit app replica A<br/>UI + review + payments + reporting"]
+  LB -->|reserved request capacity| WebB["Permit app replica B<br/>same complete artifact"]
+  LB -->|bounded report route| ReportA["Permit app report replica<br/>same complete artifact"]
+  Scheduler -->|durably enqueues work| Queue[("Bounded report queue")]
+  ReportA -->|leases and checkpoints| Queue
+  WebA -->|request pool writes| DB[("Shared primary permit DB")]
+  WebB -->|request pool writes| DB
+  ReportA -->|report pool reads| DB
+  WebA -->|application documents| Files[("Shared document storage")]
+  ReportA -->|report output| Files
 ```
 
-**Failure walkthrough.** A tenfold increase in requested reports consumes heap and database connections until applicant requests time out; one out-of-memory termination also removes payment capacity on that replica. Mitigate with a bounded report queue, streaming instead of in-memory aggregation, per-workload connection pools, and a small always-on request reserve. If reporting remains disruptive, run the same artifact with report-only routing and resource limits rather than immediately splitting domain services.
+### Timed report-saturation walkthrough
 
-**Edge cases** — concurrent staff edits need record versions, payment retries need idempotency, and partial failure needs a durable report checkpoint. Memory pressure is a cross-module concern because every module shares the process heap.
+**How to read this sequence:** labels `1` through `7` match the narrative below. Queue admission is a decision point, applicant traffic uses reserved capacity, and redelivery resumes the same report after a whole-process failure.
+
+```mermaid
+sequenceDiagram
+  participant S as Report Scheduler
+  participant L as Load Balancer
+  participant Q as Bounded Report Queue
+  participant R as Report Replica
+  participant A as Applicant
+  participant W as Request Replica
+  participant D as Shared Permit DB
+  participant O as Operations
+
+  S->>L: 1. 09:00 submit year-end report R-88
+  L->>Q: 2. Enqueue R-88 if below capacity
+  alt Queue has capacity
+    Q-->>L: Accepted
+    L-->>S: 202 Accepted
+  else Queue full
+    Q-->>L: Capacity exceeded
+    L-->>S: 503 with Retry-After
+  end
+  R->>Q: 3. Lease R-88 and resume checkpoint zero
+  R->>D: Stream 1000 permits through report pool
+  A->>L: 4. Submit permit P-17 during tenfold report burst
+  L->>W: Route to reserved request capacity
+  W->>D: 5. Insert P-17 with version 1 in request pool
+  D-->>W: Committed
+  W-->>A: 201 Created
+  Note over R: Report demand exhausts shared process heap
+  R--xQ: 6. Replica terminates before lease acknowledgment
+  Q->>R: Redeliver R-88 after visibility timeout
+  R->>Q: Resume at last durable checkpoint
+  O->>L: 7. Add complete application replicas and keep request reserve
+  Note over O,R: Every added replica contains all modules
+```
+
+1. **Start with durable work.** The scheduler submits `R-88`; the response must distinguish accepted queued work from completed report output.
+2. **Admit or shed explicitly.** Below the queue cap, the scheduler receives `202`. At the cap, it receives `503` with retry metadata instead of creating unbounded in-process work.
+3. **Bound report resources.** A report-role replica leases `R-88`, streams batches through a small pool, and records checkpoints so it does not hold the whole report in heap.
+4. **Protect the interactive path.** During the burst, the load balancer sends `P-17` to reserved request capacity rather than behind queued reports.
+5. **Commit the applicant result independently.** `P-17` commits with a record version and returns `201`; this success does not imply that `R-88` has finished.
+6. **Recover at the process boundary.** If heap exhaustion terminates the report replica before lease acknowledgment, the queue redelivers after its visibility timeout. A replacement resumes from the last checkpoint rather than claiming partial output.
+7. **Scale the actual deployment unit.** Operations adds replicas of the full permit artifact and preserves the request reserve. This restores capacity but also replicates idle modules, and it cannot fix a saturated shared database.
+
+**Worked outcome:** `P-17` remains observable as committed while `R-88` is either queued, resumed, or complete. A full queue produces backpressure rather than hidden latency, and a crashed report process loses neither its durable request nor its last checkpoint. The remaining limit is coarse fault and capacity isolation: report-only routing reduces contention but does not create independently deployable modules.
+
+**Edge cases:** concurrent staff edits need record versions, payment retries need idempotency keys, and report checkpoints must be committed after their corresponding output batch. Queue visibility must exceed a healthy batch duration. Request and report pools prevent one workload from consuming every connection, but shared locks, storage, cache, and CPU still require mixed-load testing. If the database is the bottleneck, adding full replicas increases contention rather than capacity.
 
 **Sketch** (illustrative pseudocode, not runnable):
 
@@ -79,16 +137,24 @@ deployment permit-app:
   request_replicas: 3
   report_replicas: 1
   shared_database: permits_primary
+  scaling_unit: complete_artifact
+
+report_queue:
+  capacity: 100
+  admission: reject_with_retry_after_when_full
+  visibility_timeout: greater_than_batch_timeout
 
 report_worker:
-  queue: compliance-reports
   concurrency: 2
   result_streaming: true
-  checkpoint_every: 1000_permits
+  transaction:
+    write_output_batch()
+    checkpoint_every: 1000_permits
   db_pool: 4
 
 request_path:
   reserved_db_connections: 12
+  record_version: required
   payment_idempotency: required
 ```
 
@@ -102,32 +168,27 @@ request_path:
 ## When to Use / When Not to Use
 
 Use when:
-- Solo project or early product with one team and one deployable.
+- Mixed workloads meet their service-level objectives under a combined load test with bounded pools and queues, making one pipeline and transactional storage cheaper than distribution.
+- Changes routinely span several capabilities, or the team cannot yet staff separate on-call and data-migration ownership for each capability.
 
 Avoid when:
-- Independent scaling or deploy per capability outweighs ops cost — consider Modular Monolith first, then Microservices.
+- A measured hot path needs substantially more capacity than the rest and full-artifact replication is more expensive than extracting a well-bounded module.
+- A capability requires an independent rollback, availability target, security certification, or release cadence that a shared artifact cannot provide; enforce module boundaries first, then extract only that capability.
+- The shared database or runtime remains above its safe utilization ceiling after workload isolation, because more identical replicas will worsen contention.
 
 ## Anti-pattern / Failure Mode
 
-- Misuse: A 'modular' monolith with no boundaries — big ball of mud.
-- Review signal: One slow dependency stalling the whole deploy.
+- **Misuse:** treating one deployable as permission for unrestricted imports and shared-table access.
+- **Review signal:** a feature change or resource spike requires unrelated teams to debug, release, or recover the whole application.
 
 ## Failure Modes / Trade-offs
 
-- **Big-ball-of-mud drift:** unrestricted imports and shared tables erase module ownership, making a small change require system-wide knowledge.
-- **Coarse failure domain:** a leak, deadlock, or CPU-heavy task in one feature harms unrelated features because runtime resources are shared.
-- **Deployment congestion:** every fix ships the entire artifact, so a large team serializes releases and expands rollback scope.
-- **Operational trade-off:** one pipeline and local calls are inexpensive to understand, but scaling replicates idle capabilities alongside busy ones.
-
-**Capacity review.** Load-test reports and applicant traffic together, because separate benchmarks hide contention for heap, worker pools, caches, and database connections.
-
-**Recovery review.** A replica restart must resume queued reports and preserve payment idempotency; running one artifact does not automatically make recovery atomic.
-
-**Ownership review.** Even without service boundaries, assign modules to code owners and forbid direct cross-feature table writes to keep future changes understandable.
-
-- **Data trade-off:** one database supports easy joins and transactions, but large reports can block online writes and broad credentials increase the impact of a flaw.
-- **Release trade-off:** a single rollback is conceptually simple, yet reverting the artifact may revert unrelated urgent features at the same time.
-- **Scaling trade-off:** adding replicas is effective until one database or shared external dependency becomes the actual bottleneck.
+- **Boundary erosion:** direct imports and cross-feature writes turn a small change into system-wide knowledge. Assign code owners and dependency tests even when service extraction is not planned.
+- **Resource contagion:** leaks, heap pressure, blocked worker pools, and slow dependencies cross module lines. Reserve critical capacity, but recognize that routing and pools do not isolate a process crash.
+- **False elastic ceiling:** horizontal replication works only while the database, external providers, and shared caches retain headroom. Test applicant and report traffic together and scale against the limiting resource.
+- **Unsafe background recovery:** a queue improves admission control, not atomicity. Checkpoint output batches, expire leases, and test redelivery alongside payment idempotency before claiming recoverability.
+- **Release congestion:** one rollback can revert unrelated urgent fixes, and schema changes may constrain rollback further. Keep migrations compatible and measure release contention before accepting more teams on the artifact.
+- **Broad data exposure:** shared transactions and joins are convenient, but broad credentials and reporting scans enlarge both security impact and online-write contention.
 
 ### Constraint-based use / avoid
 

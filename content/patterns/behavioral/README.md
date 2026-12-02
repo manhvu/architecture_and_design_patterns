@@ -2,31 +2,32 @@
 
 > Part of the unified study index: [Home](../../../index.md) · canonical comparisons in [selection guide](../../../guides/selection.md#1-patterns).
 
-How objects talk, share work, and evolve over time. All behavioral pages follow
-the same template: intent, a concrete scenario, structure diagram, trade-offs,
-usage guidance, runnable examples, an exercise, and a self-check.
+Behavioral patterns organize communication, responsibility, and change over time. Start by asking **who owns the next decision**: a caller, a handler chain, a command invoker, an expression tree, a mediator, an object's current state, or a fixed algorithm skeleton.
 
-## Members
+## Before you start
 
-- [Strategy](strategy.md) — swap one step of an algorithm at runtime by delegating to a chosen variant.
-- [Chain of Responsibility](chain-of-responsibility.md) — pass a request along handlers until one claims it.
-- [Command](command.md) — package requests as objects so they can be queued, logged, and undone.
-- [Interpreter](interpreter.md) — evaluate tiny languages with composable expression objects.
-- [Iterator](iterator.md) — traverse a collection without exposing its storage.
-- [Mediator](mediator.md) — route peer messages through one hub instead of a mesh.
-- [Memento](memento.md) — snapshot private state for later restore without exposing it.
-- [Observer](observer.md) — broadcast one subject's changes to many subscribers.
-- [State](state.md) — change behavior with internal status by delegating to the active state.
-- [Template Method](template-method.md) — fix an algorithm's skeleton, let subclasses vary steps.
-- [Visitor](visitor.md) — add operations over stable element types without editing them.
+Understand delegation and composition, then read one representative interaction before memorizing participant names. Each lesson includes a structural view for ownership and a behavioral view for trigger, ordering, result, and failure. Runnable examples use the same core scenario in Elixir, Dart, Go, and Rust, with language-specific output formats.
 
-## Confusable trio
+## Suggested study order
 
-| Question | Strategy | State | Template Method |
-|---|---|---|---|
-| Who picks the active variant? | The caller, at wiring time | The object itself, as status evolves | Nobody at runtime — the subclass fixed at build time |
-| How does it change? | Swap the delegated object | Transition between state objects | Override the primitive step |
-| Varies what? | One whole step implementation | Behavior per status plus transitions | One step inside a fixed skeleton |
-| Use the shop example | Checkout picks card vs cash | Player moves stopped → playing → paused | CSV vs PDF share fetch/save, differ in format |
+1. [Strategy](strategy.md) — the caller injects one interchangeable algorithm step.
+2. [State](state.md) — the object's own lifecycle status determines behavior and transitions.
+3. [Template Method](template-method.md) — a fixed skeleton calls subclass-supplied steps.
+4. [Observer](observer.md) — a subject notifies independent subscribers of a change.
+5. [Command](command.md) — a request becomes an object with execution, queue, audit, or undo semantics.
+6. [Chain of Responsibility](chain-of-responsibility.md) — handlers process or forward a request until a terminal outcome.
+7. [Iterator](iterator.md) — traversal state and completion rules stay outside the collection's storage.
+8. [Mediator](mediator.md) — a hub coordinates peer interactions instead of a direct mesh.
+9. [Memento](memento.md) — an originator snapshots restorable state without exposing its internals.
+10. [Interpreter](interpreter.md) — composable expressions evaluate a small, explicitly bounded language.
+11. [Visitor](visitor.md) — an operation traverses stable element types through double dispatch.
 
-Rule of thumb: caller picks → Strategy; status evolves → State; skeleton fixed with one open step → Template Method.
+## Compare by variation and ownership
+
+- **Strategy versus State versus Template Method:** Strategy is external algorithm selection, State is internal lifecycle-driven behavior, and Template Method is inheritance-based variation inside a fixed skeleton.
+- **Chain versus Mediator:** a chain forwards along a handler sequence, while a mediator coordinates a network of colleagues.
+- **Command versus Memento:** Command represents an action and its execution context; Memento represents restorable state. They can combine when undo needs both an operation and prior state.
+- **Observer versus Mediator:** Observer broadcasts without knowing subscriber behavior; Mediator coordinates interactions among known colleague roles.
+- **Iterator versus Visitor:** Iterator controls how elements are traversed; Visitor controls what operation is performed on each visited element.
+
+Use the [canonical pattern router](../../../guides/selection.md#confused-pairs) for the detailed comparisons. As you study, explain one failure path for each pattern—unhandled request, duplicate notification, stale transition, invalid expression, or unsupported element—because that is where ownership boundaries become visible.

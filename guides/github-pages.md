@@ -11,6 +11,30 @@ make docs-build        # writes ./site
 make docs-serve       # http://127.0.0.1:3000
 ```
 
+## Documentation checks
+
+Run the complete documentation gate before publishing content changes:
+
+```sh
+make docs-check
+```
+
+The checker uses Python 3, mdBook, and a local Chrome or Chromium executable. macOS Chrome is detected automatically; on other systems, install Chrome/Chromium or set `CHROME_BIN`:
+
+```sh
+CHROME_BIN=/path/to/chrome make docs-check
+```
+
+It verifies the 73-source/68-entry inventory, canonical topic and example counts, relative Markdown links and generated HTML anchors, and `mdbook build`. It then serves `site/` locally and loads every Mermaid page in headless Chrome, checking that each diagram produces an SVG and no renderer error markers remain. The check uses the committed `mermaid.min.js` and `mermaid-init.js`, so it exercises the same browser asset as the published site.
+
+For a quick canonical-count check without building or opening a browser:
+
+```sh
+python3 scripts/check_docs.py --inventory-only
+```
+
+Browser automation does not judge pedagogy or all visual clipping. Inspect new complex diagrams in light and dark themes and at a narrow viewport in addition to the automated gate.
+
 ## Enable Pages (Actions source — recommended)
 
 1. Repo → Settings → Pages.

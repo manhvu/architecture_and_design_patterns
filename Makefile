@@ -4,7 +4,7 @@
 LANG ?= elixir
 PATTERN ?= strategy
 
-.PHONY: run run-all run-elixir run-dart run-go run-rust list
+.PHONY: run run-all run-elixir run-dart run-go run-rust list docs-build docs-serve docs-check gallery gallery-check
 
 run:
 	@$(MAKE) run-$(LANG) PATTERN=$(PATTERN)
@@ -45,6 +45,8 @@ docs-build:
 docs-serve:
 	@mdbook serve
 
+docs-check:
+	@python3 scripts/check_docs.py
 
 gallery:
 	@python3 scripts/generate_gallery.py
