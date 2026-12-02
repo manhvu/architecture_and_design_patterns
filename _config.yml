@@ -1,0 +1,14 @@
+# Jekyll compatibility for repositories that also enable the standalone
+# jekyll-build-pages action. The published site is built with mdBook from docs/.
+# Generated examples contain language syntax such as `{{`, `}}`, `{%`, and `%}`
+# that must never be interpreted as Liquid.
+exclude:
+  - .git
+  - .github
+  - .venv
+  - node_modules
+  - site
+  - openspec
+  - examples
+  - docs/examples
+  - docs/examples/gallery.md
